@@ -1,0 +1,37 @@
+All checks passed!
+........................................................                 [100%]
+56 passed in 3.06s
+
+> running-system-miniprogram@0.0.1 test /Users/erjiuba/Documents/ChatGPT/RunningSystem/miniprogram
+> node scripts/fixtures.mjs && vitest run
+
+
+ RUN  v3.2.7 /Users/erjiuba/Documents/ChatGPT/RunningSystem/miniprogram
+
+ ✓ tests/device.test.ts (9 tests) 4ms
+ ✓ tests/contract.test.ts (4 tests) 2ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  18:36:53
+   Duration  204ms (transform 95ms, setup 0ms, collect 98ms, tests 6ms, environment 0ms, prepare 90ms)
+
+
+> running-system-miniprogram@0.0.1 build /Users/erjiuba/Documents/ChatGPT/RunningSystem/miniprogram
+> node scripts/fixtures.mjs && tsc && node scripts/build.mjs
+
+
+> running-system-admin@0.0.1 build /Users/erjiuba/Documents/ChatGPT/RunningSystem/admin
+> vue-tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 11 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.37 kB │ gzip:  0.30 kB
+dist/assets/index-DZqH9Mmu.css   1.82 kB │ gzip:  0.85 kB
+dist/assets/index-BIF2b1UM.js   85.31 kB │ gzip: 33.12 kB
+✓ built in 214ms
+PASS: backend checks, real PostgreSQL isolation test, device adapter simulations, both frontend builds.
+Not included: DevTools import, account capabilities, live services or true device tests.

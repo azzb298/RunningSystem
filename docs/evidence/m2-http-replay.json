@@ -1,0 +1,128 @@
+{
+  "verified_at_utc": "2026-11-27T05:15:01.976322+00:00",
+  "is_demo": true,
+  "recording_source": "replay",
+  "live_provider_called": false,
+  "health": {
+    "status": "ok",
+    "stage": "M2",
+    "environment": "development",
+    "auth_mode": "mock",
+    "llm_provider": "mock",
+    "background_recording": false
+  },
+  "run_id": "76eb2d89-8b6d-470b-80f7-0e5937b6d64d",
+  "pre_run": {
+    "source": "mock",
+    "status": "ok",
+    "cache_reused": true
+  },
+  "fortune": {
+    "business_date": "2026-11-27",
+    "same_day_reused": true,
+    "training_advice_separate": true
+  },
+  "missing_tail_state": "awaiting_upload",
+  "missing_tail": {
+    "ranges": [
+      [
+        5,
+        5
+      ]
+    ],
+    "missing_count": 1,
+    "truncated": false
+  },
+  "statistics": {
+    "algorithm_version": "m1-2026-11-26.1",
+    "parameters": {
+      "max_accuracy_m": 30,
+      "max_interval_s": 15,
+      "max_speed_mps": 10,
+      "calibrated": false
+    },
+    "recorded_distance_m": 200.0,
+    "effective_distance_m": 200.0,
+    "elapsed_s": 40.0,
+    "moving_s": 40.0,
+    "paused_s": 0.0,
+    "average_pace_s_per_km": 200.0,
+    "smoothed_pace_s_per_km": 200.0,
+    "splits": [],
+    "lap_count": 1,
+    "calories_kcal": null,
+    "calorie_basis": null,
+    "quality_flags": [],
+    "point_quality": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    }
+  },
+  "finish_repeated_without_duplicate": true,
+  "analysis": {
+    "state": "ready",
+    "job_reused": true,
+    "result": {
+      "id": "9005bfc8-cc46-4417-a12d-8d4a32ce904b",
+      "phase": "post_run",
+      "notice": "依据已记录数据与当前规则生成，不能改变校园成绩；缺少的数据不作推断。",
+      "source": "mock",
+      "status": "ok",
+      "is_mock": true,
+      "reasons": [
+        "本次有效距离 200.0 米，运动时间 40.0 秒。",
+        "体感来自你本次自评：适中",
+        "本次已按当前候选参数完成数据检查，参数仍待现场校准。"
+      ],
+      "evidence": {
+        "decision": null,
+        "record_ids": [
+          "76eb2d89-8b6d-470b-80f7-0e5937b6d64d"
+        ],
+        "missing_data": [
+          "心率"
+        ],
+        "profile_version": "2026-11-27T05:15:00.734845+00:00",
+        "feedback_version": "2026-11-27T05:15:00.859775+00:00",
+        "statistics_version": "m1-2026-11-26.1"
+      },
+      "input_hash": "409f50a3d547e1aa10746bb1eae97a04a86cdecfaa9bcb9cac82c6dbea7a5223",
+      "valid_until": "2027-11-27T05:15:00.867208+00:00",
+      "prompt_version": "m2-choice-1",
+      "recommendation": {
+        "id": "steady",
+        "body": "下次优先保持前台与稳定记录，按自己的体感调整；不根据缺失心率作诊断。",
+        "headline": "把这次记录作为下一次参考"
+      }
+    }
+  },
+  "usage": {
+    "business_date": "2026-11-27",
+    "calls": 3,
+    "reserved_tokens": 5516,
+    "reported_tokens": 0,
+    "includes_mock": true
+  },
+  "week": {
+    "record_count": 1,
+    "distance_m": 200.0,
+    "moving_s": 40.0
+  },
+  "admin_readonly": {
+    "school_count": 1,
+    "plan_versions": [
+      2,
+      1
+    ],
+    "latest_two_rules_equal": true
+  },
+  "not_verified": [
+    "真实微信登录",
+    "真实模型计费",
+    "手机定位与前台连续试跑",
+    "真机语音和屏幕恢复"
+  ]
+}

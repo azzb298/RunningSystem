@@ -1,0 +1,55 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/mine/index",
+    "pages/profile/index",
+    "pages/plans/index",
+    "pages/run/index",
+    "pages/result/index",
+    "pages/history/index",
+    "pages/settings/index",
+    "pages/m1/index",
+    "pages/capability/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "校园跑步",
+    "backgroundColor": "#F7F8F4",
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#F7F8F4",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#767680",
+    "selectedColor": "#238332",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "跑步",
+        "iconPath": "assets/icons/run-gray.png",
+        "selectedIconPath": "assets/icons/run-green.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "assets/icons/person-gray.png",
+        "selectedIconPath": "assets/icons/person-green.png"
+      }
+    ],
+    "borderStyle": "white"
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "前台跑步时记录位置、计算路线和任务进度，跑步数据将同步到本项目服务。"
+    }
+  },
+  "requiredPrivateInfos": [
+    "startLocationUpdate",
+    "onLocationChange"
+  ],
+  "__usePrivacyCheck__": true,
+  "usingComponents": {
+    "ui-metric": "/components/ui-metric/index",
+    "ui-icon": "/components/ui-icon/index"
+  }
+}

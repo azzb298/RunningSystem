@@ -1,0 +1,19 @@
+{
+  "backup": ".local/backups/before-pets-20261207T115254Z.dump",
+  "before": {
+    "run_sessions": 13,
+    "track_points": 45,
+    "run_events": 20,
+    "task_credits": 3,
+    "run_reviews": 0
+  },
+  "after": {
+    "run_sessions": 13,
+    "track_points": 45,
+    "run_events": 20,
+    "task_credits": 3,
+    "run_reviews": 0
+  },
+  "revision": "pet_prototype",
+  "history_recalculated": false
+}

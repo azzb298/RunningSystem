@@ -1,0 +1,16 @@
+<view class="page">
+  <view class="tag">M0 · 开发能力检测</view>
+  <button bindtap="m1" disabled="{{busy || running || screenTesting}}">进入 M1 接口与回放调试</button>
+  <view class="title">前台设备能力</view>
+  <view>本页检测位置回调、常亮、亮度恢复和随包短音频。位置不上传、不保存经纬度。</view>
+  <view class="warning">保持当前页面，勿手动锁屏。锁屏记录关闭；本页不是正式运动记录器。</view>
+  <button bindtap="start" disabled="{{busy || running || screenTesting}}">开始前台定位检测</button>
+  <button bindtap="screenProbe" disabled="{{busy || running || screenTesting}}">单独检测常亮与亮度</button>
+  <button bindtap="stop" disabled="{{busy}}">停止并恢复设置 / 重试恢复</button>
+  <button bindtap="play" disabled="{{busy}}">单独播放短提示音</button>
+  <view wx:if="{{screenTesting}}">正在进行屏幕检测；完成后请点击停止并恢复设置。</view>
+  <view class="card">位置回调 {{count}} 次 · 精度 {{accuracy || '待采集'}}<view>回调间隔：{{interval || '待采集'}}</view></view>
+  <view wx:if="{{notice}}" class="warning">{{notice}}</view>
+  <view class="card" wx:for="{{results}}" wx:key="index"><view>{{item.ok ? '调用成功' : '待处理'}} · {{item.name}}</view><view>{{item.message}}</view></view>
+  <view>接口回调成功仍需核对真实屏幕、声音和设备表现；以真机验收记录为准。</view>
+</view>

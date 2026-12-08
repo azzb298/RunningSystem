@@ -1,0 +1,13 @@
+{
+  "transport": "real HTTP / local PostgreSQL",
+  "release_stage": "free_run",
+  "tail_upload_recovered": true,
+  "finish_idempotent": true,
+  "effective_distance_m": 200.0,
+  "invalid_saved_in_history": true,
+  "replay_excluded_from_statistics": true,
+  "monthly_history": true,
+  "logout_revoked": true,
+  "real_wechat_login_tested": false,
+  "real_device_gps_tested": false
+}

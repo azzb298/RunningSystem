@@ -1,0 +1,35 @@
+{
+  "tested_at": "2026-11-26T02:58:43.949213+00:00",
+  "transport": "real_loopback_http",
+  "database": "PostgreSQL 17 development",
+  "identity": "mock",
+  "is_demo": true,
+  "session_id": "347b60f7-bb7c-445e-96cb-490a38cb27ad",
+  "pending_state": "awaiting_upload",
+  "missing_ranges": [
+    [
+      4,
+      5
+    ]
+  ],
+  "final_state": "completed",
+  "effective_distance_m": 200.0,
+  "lap_count": 1,
+  "elapsed_s": 40.0,
+  "moving_s": 40.0,
+  "decision": {
+    "status": "completed",
+    "reasons": [],
+    "credited": true,
+    "distance_m": 200.0,
+    "pace_s_per_km": 200.0,
+    "timing_basis": "elapsed",
+    "distance_basis": "gps"
+  },
+  "duplicate_finish_equal": true,
+  "credited_runs": 1,
+  "heat_before": 1,
+  "heat_after": 0,
+  "relative_level": null,
+  "true_device_verified": false
+}

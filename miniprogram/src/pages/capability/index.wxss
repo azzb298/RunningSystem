@@ -1,0 +1,2 @@
+.tag { font-size: 24rpx; color: var(--secondary); }
+.small { font-size: 23rpx; overflow-wrap: anywhere; color: var(--secondary); }

@@ -1,0 +1,165 @@
+import logging
+from threading import Lock
+from uuid import UUID, uuid4
+
+import psycopg
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app import assistant, auth, catalog, management, organization, pets, runs
+from app.config import Settings
+from app.errors import ApiError
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or Settings()
+    app = FastAPI(title="跨校园跑步智能助手", version="0.2.0")
+    app.state.settings, app.state.engine = config, None
+    app.state.engine_lock = Lock()
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.allowed_origins,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=[
+            "Content-Type",
+            "Authorization",
+            "Idempotency-Key",
+            "X-Request-ID",
+        ],
+    )
+
+    @app.middleware("http")
+    async def request_id(request: Request, call_next):
+        try:
+            identifier = str(UUID(request.headers.get("X-Request-ID", "")))
+        except ValueError:
+            identifier = str(uuid4())
+        request.state.request_id = identifier
+        path = request.url.path.removeprefix("/api/v1")
+        if config.release_stage == "free_run" and (
+            path.startswith(
+                (
+                    "/assistant/",
+                    "/fortune/",
+                    "/me/plans",
+                    "/campus-plans",
+                    "/admin/campus-plans",
+                )
+            )
+            or (path.startswith("/runs/") and path.endswith(("/analysis", "/feedback")))
+            or path == "/me/task-progress"
+        ):
+            response = JSONResponse(
+                {
+                    "error": {
+                        "code": "MODULE_NOT_ENABLED",
+                        "message": "当前版本仅开放自由跑及公共记录",
+                        "request_id": identifier,
+                        "details": None,
+                    }
+                },
+                409,
+            )
+            response.headers["X-Request-ID"] = identifier
+            return response
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = identifier
+        return response
+
+    def failure(request, status, code, message, details=None):
+        return JSONResponse(
+            {
+                "error": {
+                    "code": code,
+                    "message": message,
+                    "request_id": request.state.request_id,
+                    "details": details,
+                }
+            },
+            status,
+        )
+
+    @app.exception_handler(ApiError)
+    async def api_failure(request, error):
+        return failure(request, error.status, error.code, error.message, error.details)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_failure(request, error):
+        details = [
+            {"location": list(e["loc"]), "type": e["type"]} for e in error.errors()
+        ]
+        return failure(
+            request, 422, "VALIDATION_ERROR", "请求字段或单位不符合约定", details
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def conflict(request, error):
+        return failure(
+            request, 409, "DATABASE_CONFLICT", "数据冲突，请读取当前状态后重试"
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def unavailable(request, error):
+        return failure(request, 503, "DATABASE_UNAVAILABLE", "数据库暂不可用")
+
+    app.include_router(auth.router)
+    app.include_router(catalog.router)
+    app.include_router(runs.router)
+    app.include_router(assistant.router)
+    app.include_router(management.router)
+    app.include_router(organization.router)
+    app.include_router(pets.router)
+
+    @app.get("/api/v1/capabilities")
+    def capabilities():
+        legacy = config.release_stage == "legacy"
+        return {
+            "release_stage": config.release_stage,
+            "run_modes": ["free", "custom", "campus"] if legacy else ["free"],
+            "features": {
+                "plans": legacy,
+                "assistant": legacy,
+                "fortune": legacy,
+                "pet": config.pet_enabled,
+                "school_header": False,
+                "manual_review": False,
+                "monthly_history": True,
+                "background_recording": False,
+            },
+            "history_timezone": "Asia/Shanghai",
+            "history_date_basis": "started_at",
+        }
+
+    @app.get("/api/v1/health/live")
+    def live() -> dict:
+        return {
+            "status": "ok",
+            "stage": "M2",
+            "environment": config.app_env,
+            "auth_mode": config.auth_mode,
+            "llm_provider": config.llm_provider,
+            "background_recording": False,
+        }
+
+    @app.get("/api/v1/health/ready")
+    def ready() -> JSONResponse:
+        if not config.database_url:
+            return JSONResponse(
+                {"status": "not_ready", "database": "unconfigured"}, 503
+            )
+        try:
+            with psycopg.connect(config.database_url, connect_timeout=3) as conn:
+                conn.execute("SELECT 1").fetchone()
+        except psycopg.Error:
+            # Never log DSN, credentials, or raw exception messages.
+            logging.getLogger(__name__).warning("database_readiness_failed")
+            return JSONResponse({"status": "not_ready", "database": "unavailable"}, 503)
+        return JSONResponse({"status": "ok", "database": "connected"})
+
+    return app
+
+
+app = create_app()

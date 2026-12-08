@@ -1,0 +1,23 @@
+name: runningsystem-m0
+services:
+  db:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_USER: running_owner
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Run scripts/init-env.py first}
+      POSTGRES_DEV_PASSWORD: ${POSTGRES_DEV_PASSWORD:?Run scripts/init-env.py first}
+      POSTGRES_TEST_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Run scripts/init-env.py first}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U running_owner -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  pgdata:

@@ -1,0 +1,2 @@
+.history-distance { font-size: 56rpx; font-weight: 650; letter-spacing: -2rpx; font-variant-numeric: tabular-nums; margin-bottom: 8rpx; }
+.invalid-pill { color: #A86114; background: #FFF4DE; }

@@ -1,0 +1,31 @@
+<view class="page">
+  <view class="page-header"><view class="row"><text class="eyebrow">运动与健康</text><text class="pill">{{mock?'开发 mock 账号':'我的记录'}}</text></view><view class="title">我的运动</view><view class="muted">每一步，慢慢积累。</view></view>
+  <button wx:if="{{!logged}}" class="primary" bindtap="signIn">登录查看我的记录</button>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <block wx:if="{{logged}}">
+    <view class="card">
+      <view class="section-heading"><ui-icon name="run" tone="green"/><view class="heading">本周运动</view></view>
+      <ui-metric label="累计距离" value="{{km}}" unit="公里" size="hero" accent/>
+      <view class="divider"/>
+      <view class="metrics"><ui-metric label="有效运动" value="{{overview.week.record_count||0}}" unit="次"/><ui-metric label="运动时长" value="{{time}}"/></view>
+      <view class="footnote">{{overview.scope}}</view>
+    </view>
+    <block wx:if="{{features.plans}}"><view class="section-title">校园任务</view>
+    <view class="card">
+      <view wx:if="{{!progress.length}}" class="muted">暂无本校已发布任务，先选择学校或使用自由跑。</view>
+      <view wx:for="{{progress}}" wx:key="plan_id" class="task-row">
+        <view class="row"><view class="heading">{{item.credited_runs}} <text class="unit">/ {{item.target_runs}} 次</text></view><text class="pill status-pill">剩余 {{item.remaining_runs}} 次</text></view>
+        <view class="footnote">累计已计入 {{item.credited_distance_m}} 米</view>
+      </view>
+    </view>
+    </block>
+    <view wx:if="{{pending.length}}" class="card"><view class="heading">本地待处理</view><button wx:for="{{pending}}" wx:key="id" data-id="{{item.id}}" bindtap="resume">{{item.status}}<ui-icon name="chevron"/></button></view>
+    <view class="section-title">跑步历史</view>
+    <view class="card"><view class="heading">本周概况</view><view class="muted">{{overview.insight||'暂无已保存记录，不生成评分。'}}</view><button class="quiet" data-page="history" bindtap="go">每月跑步记录<ui-icon name="chevron" tone="green"/></button></view>
+    <view class="card list-card">
+      <button class="list-item" data-page="profile" bindtap="go"><ui-icon name="person" tone="green"/><text class="list-label">学校与可选资料</text><ui-icon name="chevron"/></button>
+      <button wx:if="{{features.plans}}" class="list-item" data-page="plans" bindtap="go"><ui-icon name="plan" tone="green"/><text class="list-label">自定计划</text><ui-icon name="chevron"/></button>
+      <button class="list-item" data-page="settings" bindtap="go"><ui-icon name="settings" tone="green"/><text class="list-label">语音与设置</text><ui-icon name="chevron"/></button>
+    </view>
+  </block>
+</view>

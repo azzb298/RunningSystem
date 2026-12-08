@@ -1,0 +1,141 @@
+{
+  "schema_version": "m1-2026-11-26.1",
+  "coordinate_system": "GCJ02",
+  "is_demo": true,
+  "square": {
+    "points": [
+      {
+        "seq": 1,
+        "offset_s": 0,
+        "latitude": 30.0,
+        "longitude": 120.0,
+        "accuracy": 3
+      },
+      {
+        "seq": 2,
+        "offset_s": 10,
+        "latitude": 30.0,
+        "longitude": 120.00051922285517,
+        "accuracy": 3
+      },
+      {
+        "seq": 3,
+        "offset_s": 20,
+        "latitude": 30.000449660182806,
+        "longitude": 120.00051922285517,
+        "accuracy": 3
+      },
+      {
+        "seq": 4,
+        "offset_s": 30,
+        "latitude": 30.000449660182806,
+        "longitude": 120.0,
+        "accuracy": 3
+      },
+      {
+        "seq": 5,
+        "offset_s": 40,
+        "latitude": 30.0,
+        "longitude": 120.0,
+        "accuracy": 3
+      }
+    ],
+    "events": [],
+    "end_offset_s": 40,
+    "expected": {
+      "effective_distance_m": 200,
+      "distance_tolerance_m": 0.1,
+      "elapsed_s": 40,
+      "moving_s": 40,
+      "lap_count": 1
+    }
+  },
+  "paused": {
+    "points": [
+      {
+        "seq": 1,
+        "offset_s": 0,
+        "latitude": 30.0,
+        "longitude": 120.0,
+        "accuracy": 3
+      },
+      {
+        "seq": 2,
+        "offset_s": 10,
+        "latitude": 30.0,
+        "longitude": 120.00051922285517,
+        "accuracy": 3
+      },
+      {
+        "seq": 3,
+        "offset_s": 20,
+        "latitude": 30.0,
+        "longitude": 120.00051922285517,
+        "accuracy": 3
+      },
+      {
+        "seq": 4,
+        "offset_s": 30,
+        "latitude": 30.0,
+        "longitude": 120.00051922285517,
+        "accuracy": 3
+      },
+      {
+        "seq": 5,
+        "offset_s": 40,
+        "latitude": 30.000449660182806,
+        "longitude": 120.00051922285517,
+        "accuracy": 3
+      },
+      {
+        "seq": 6,
+        "offset_s": 50,
+        "latitude": 30.000449660182806,
+        "longitude": 120.0,
+        "accuracy": 3
+      },
+      {
+        "seq": 7,
+        "offset_s": 60,
+        "latitude": 30.0,
+        "longitude": 120.0,
+        "accuracy": 3
+      }
+    ],
+    "events": [
+      {
+        "seq": 1,
+        "offset_s": 11,
+        "kind": "pause"
+      },
+      {
+        "seq": 2,
+        "offset_s": 29,
+        "kind": "resume"
+      }
+    ],
+    "end_offset_s": 60,
+    "expected": {
+      "effective_distance_m": 200,
+      "distance_tolerance_m": 0.1,
+      "elapsed_s": 60,
+      "moving_s": 42,
+      "lap_count": 0
+    }
+  },
+  "offline_finish": {
+    "last_point_seq": 5,
+    "received_seqs": [
+      1,
+      2,
+      3
+    ],
+    "expected_state": "awaiting_upload",
+    "missing_ranges": [
+      [
+        4,
+        5
+      ]
+    ]
+  }
+}

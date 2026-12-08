@@ -1,0 +1,47 @@
+.title-row { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; margin: 12rpx 0; }
+.page-header .title-row .title { margin: 0; flex: 1; min-width: 0; }
+.fortune-entry { margin: 0; min-height: 80rpx; padding: 16rpx 20rpx; border-radius: 44rpx; background: var(--surface); color: var(--green); font-size: 24rpx; font-weight: 600; flex-shrink: 0; gap: 8rpx; }
+.section-label { display: flex; justify-content: space-between; align-items: center; gap: 20rpx; margin: 40rpx 4rpx 20rpx; min-height: 48rpx; }
+.section-label .heading { font-size: 34rpx; margin: 0; }
+.text-action { margin: 0; padding: 10rpx 0; min-height: 64rpx; background: transparent; color: var(--green); font-size: 24rpx; }
+.mode-segments { display: flex; gap: 6rpx; background: var(--green-tint); padding: 8rpx; border-radius: 28rpx; }
+.mode-option { flex: 1; min-width: 0; min-height: 88rpx; padding: 18rpx 8rpx; margin: 0; border-radius: 22rpx; background: transparent; font-size: 28rpx; }
+.mode-option.mode-active { background: var(--green); color: #ffffff; font-weight: 650; }
+.mode-hint { margin: 18rpx 6rpx 0; color: var(--secondary); font-size: 24rpx; }
+.plan-selection { margin-top: 20rpx; padding: 24rpx; background: var(--surface); border-radius: 24rpx; }
+.field-label { font-size: 24rpx; color: var(--secondary); margin-bottom: 12rpx; }
+.plan-picker { margin: 0 0 14rpx; padding: 18rpx 20rpx; font-size: 28rpx; }
+.picker-value { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.venue-card { margin: 0 0 24rpx; }
+.venue-picker { margin: 0; padding: 0; border-radius: 0; background: transparent; }
+.venue-select { display: flex; gap: 20rpx; align-items: flex-start; }
+.venue-icon { width: 84rpx; height: 96rpx; display: flex; align-items: center; justify-content: center; background: var(--green-tint); border-radius: 26rpx; flex-shrink: 0; }
+.venue-copy { flex: 1; min-width: 0; }
+.venue-title { display: flex; gap: 10rpx; flex-wrap: wrap; align-items: center; margin-bottom: 6rpx; }
+.venue-name { font-size: 30rpx; font-weight: 600; overflow-wrap: anywhere; }
+.demo-tag { font-size: 20rpx; color: var(--secondary); background: var(--background); border-radius: 10rpx; padding: 3rpx 10rpx; }
+.venue-status { font-size: 22rpx; color: var(--secondary); }
+.venue-open { color: var(--green); }
+.venue-open::before { content: ''; display: inline-block; width: 8rpx; height: 8rpx; border-radius: 50%; background: var(--green); margin-right: 8rpx; vertical-align: middle; }
+.change-control { padding: 14rpx 20rpx; background: var(--background); color: var(--green); border-radius: 24rpx; font-size: 24rpx; font-weight: 600; flex-shrink: 0; }
+.venue-footer { display: flex; align-items: center; justify-content: space-between; gap: 24rpx; margin-top: 28rpx; padding-top: 22rpx; border-top: 1rpx solid var(--line); }
+.heat-copy { flex: 1; min-width: 0; }
+.heat-note { font-size: 22rpx; color: var(--secondary); }
+.heat-time, .demo-note { font-size: 22rpx; color: var(--secondary); margin-top: 10rpx; }
+.refresh { flex-shrink: 0; min-width: 64rpx; }
+.state-card { padding: 0 32rpx; margin: 24rpx 0; }
+.state-picker { padding: 28rpx 0; margin: 0; background: transparent; }
+.state-value { display: flex; align-items: center; gap: 8rpx; color: var(--green); font-size: 26rpx; }
+.start { min-height: 104rpx; margin: 28rpx 0 0; font-size: 32rpx; border-radius: 52rpx; }
+.run-footnote { color: var(--secondary); font-size: 22rpx; text-align: center; margin-top: 18rpx; }
+.demo { font-size: 22rpx; margin: 6rpx auto 0; }
+.recovery { border-left: 6rpx solid var(--green); }
+.ai-label { margin-top: 28rpx; }
+
+.home-hero { position: relative; padding-bottom: 96rpx; overflow: hidden; }
+.campus-art { position: absolute; height: 88rpx; bottom: 0; left: 0; right: 0; pointer-events: none; }
+.hill { position: absolute; height: 100rpx; width: 110%; background: #E5EFD9; border-radius: 50%; top: 40rpx; left: -5%; }
+.tree { position: absolute; width: 66rpx; height: 66rpx; border-radius: 48%; background: #C7DFB6; bottom: 0; }
+.tree::after { content: ''; position: absolute; width: 6rpx; height: 40rpx; background: #A6CA91; left: 30rpx; bottom: -12rpx; }
+.tree-left { left: 44rpx; }.tree-right { right: 20rpx; width: 90rpx; height: 80rpx; }
+.building { position: absolute; right: 136rpx; bottom: -12rpx; color: #BBD4A8; font-size: 100rpx; line-height: 1; }

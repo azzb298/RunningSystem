@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="page-header"><view class="eyebrow">每一次出发，都有记录</view><view class="title">每月跑步记录</view></view>
+  <picker mode="date" fields="month" value="{{month}}" end="{{maxMonth}}" bindchange="monthChange" aria-label="选择记录月份"><view class="row"><text>{{month}}</text><text class="link">切换月份</text></view></picker>
+  <view class="footnote">按北京时间的开跑日期归入月份。</view>
+  <view wx:if="{{error}}" class="error">{{error}}<button bindtap="load">重试</button></view>
+  <view wx:if="{{summary}}" class="card">
+    <ui-metric label="本月有效里程" value="{{distance}}" unit="公里" size="hero" accent/>
+    <view class="metrics"><ui-metric label="有效跑步" value="{{summary.valid_count}}" unit="次"/><ui-metric label="运动时间" value="{{moving}}"/></view>
+    <view class="footnote">异常 {{summary.invalid_count}} 条 · 开发回放 {{summary.replay_count}} 条，均不计入有效里程和次数。</view>
+  </view>
+  <view wx:if="{{!items.length&&!loading&&!error}}" class="card empty">这个月还没有跑步记录。</view>
+  <view wx:for="{{items}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="detail" role="button" aria-label="查看{{item.date}}的{{item.state}}记录">
+    <view class="row"><view class="history-distance">{{item.distance}} <text class="unit">km</text></view><text class="pill {{item.invalid?'invalid-pill':'status-pill'}}">{{item.state}}</text></view>
+    <view class="muted">运动时长 {{item.time}} · {{item.source}}</view>
+    <view class="footnote">{{item.date}} <text wx:if="{{item.invalid}}">· 仅保留异常记录</text></view>
+    <view wx:if="{{item.reasons}}" class="footnote">{{item.reasons}}</view>
+  </view>
+  <view wx:if="{{loading}}" class="muted">正在读取本月记录…</view>
+  <button wx:if="{{next!==null&&!error}}" bindtap="load" disabled="{{loading}}">{{loading?'加载中…':'加载更多'}}</button>
+  <view wx:if="{{next===null&&items.length}}" class="footnote">本月记录已全部显示</view>
+</view>

@@ -1,0 +1,58 @@
+<view class="companion-space" wx:if="{{enabled}}">
+  <button class="companion {{view.warning?'companion-warning':''}}" bindtap="open" aria-label="{{error?'养成暂不可用，点击重试':view.title+'，点击查看养成'}}">
+    <image wx:if="{{view.image && !imageFailed}}" class="companion-character" src="{{view.image}}" mode="aspectFit" binderror="imageError"/>
+    <view wx:else class="egg companion-egg {{view.stage=='empty'?'egg-empty':''}}"><view class="egg-spot spot-one"/><view class="egg-spot spot-two"/></view>
+    <view class="companion-copy">
+      <text class="companion-title">{{!authenticated?'登录开启陪伴':loading?'正在查看…':error?'养成暂不可用':view.title}}</text>
+      <text class="companion-subtitle">{{!authenticated?'跑步积累成长':error?'点击查看并重试':view.subtitle}}</text>
+      <view wx:if="{{pet && !loading && !error}}" class="mini-track"><view class="mini-fill" style="width: {{view.percent}}%"/></view>
+    </view>
+    <text class="chevron">›</text>
+  </button>
+</view>
+<view wx:if="{{sheetOpen}}" class="pet-overlay" catchtouchmove="noop">
+  <view class="pet-mask" bindtap="close"/>
+  <view class="pet-sheet" role="dialog" aria-label="{{tab=='collection'?'我的图鉴':'我的小鸡'}}" catchtap="noop">
+    <view class="sheet-handle"/>
+    <view class="sheet-header">
+      <button wx:if="{{tab=='collection'}}" class="back" bindtap="backToPet" aria-label="返回养成面板">‹</button>
+      <text class="sheet-title">{{tab=='collection'?'我的图鉴':'我的小鸡'}}</text>
+      <button class="close" bindtap="close" aria-label="关闭养成面板">×</button>
+    </view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <block wx:if="{{tab=='pet'}}">
+        <view wx:if="{{loading}}" class="status">正在查看养成状态…</view>
+        <view wx:elif="{{error}}" class="error-state"><text>养成状态暂不可用</text><text class="muted">{{error}}</text><button class="secondary" bindtap="refresh">重新加载</button></view>
+        <block wx:else>
+          <view wx:if="{{notice}}" class="event-notice">{{notice}}</view>
+          <view class="pet-main">
+            <image wx:if="{{view.image && !imageFailed}}" class="pet-portrait" src="{{view.image}}" mode="aspectFit" binderror="imageError"/>
+            <view wx:else class="egg portrait-egg {{view.stage=='empty'?'egg-empty':''}}"><view class="egg-spot spot-one"/><view class="egg-spot spot-two"/></view>
+            <view class="pet-info"><text class="stage-label">{{view.title}}</text><text class="pet-subtitle">{{pet?view.energyLabel:'跑步有机会获得鸡蛋'}}</text><text wx:if="{{pet}}" class="energy-value">{{view.energyText}}</text></view>
+          </view>
+          <block wx:if="{{pet}}">
+            <view class="energy-track"><view class="energy-fill" style="width: {{view.percent}}%"/></view>
+            <view class="energy-caption"><text>{{view.energyLabel}}</text><text>{{view.percent}}%</text></view>
+            <view class="time-note {{view.warning?'time-warning':''}}">{{view.timeText}}</view>
+            <view class="detail-row"><text>最早推进时间</text><text>{{view.earliestText}}</text></view>
+            <view class="detail-row"><text>本阶段期限</text><text>{{view.deadlineText}}</text></view>
+          </block>
+          <view wx:else class="empty-copy">有效跑步有机会获得鸡蛋。拥有鸡蛋后，每次有效跑步都会积累养成能量。</view>
+          <view class="rule-note">{{view.stage=='egg'?'孵化需要同时满足能量和最短3天；9天未孵化则结束本轮。':view.stage=='youth'?'成长需要同时满足能量和最短3天；正常期限7天，超时保留3天。':view.stage=='adult'?'15天内积累归档能量，完成后收录图鉴；超时保留3天。':'已收录的图鉴会保留，下一段陪伴从跑步开始。'}}</view>
+          <view wx:if="{{prototype}}" class="prototype-note">开发原型：能量门槛等参数暂定，以当前规则为准。</view>
+        </block>
+        <button class="collection-button" bindtap="showCollection">查看图鉴 <text>›</text></button>
+      </block>
+      <block wx:else>
+        <text class="collection-intro">每一份陪伴，都留在这里。</text>
+        <view class="collection-grid">
+          <view wx:for="{{collection}}" wx:key="id" class="collection-card"><image src="/assets/pets/adult.png" mode="aspectFit"/><text class="collection-name">跑步伙伴</text><text class="collection-date">归档于 {{item.dateText}}</text></view>
+        </view>
+        <view wx:if="{{collectionLoading}}" class="status">正在翻开图鉴…</view>
+        <view wx:elif="{{collectionError}}" class="error-state"><text>{{collectionError}}</text><button class="secondary" bindtap="retryCollection">重新加载</button></view>
+        <view wx:elif="{{!collection.length}}" class="empty-collection"><view class="collection-book">♡</view><text>图鉴还在等待第一位伙伴</text><text class="muted">成年阶段完成能量目标后，会自动收录。</text></view>
+        <button wx:if="{{nextOffset!==null && !collectionLoading && !collectionError}}" class="secondary" bindtap="moreCollection">查看更多</button>
+      </block>
+    </scroll-view>
+  </view>
+</view>

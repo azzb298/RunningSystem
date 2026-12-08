@@ -1,0 +1,12 @@
+:host { display: block; min-width: 0; }
+.metric { color: #000; }
+.label { font-size: 24rpx; color: #63636b; margin-bottom: 8rpx; line-height: 1.4; }
+.reading { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8rpx; }
+.value { font-size: 44rpx; line-height: 1.15; font-weight: 650; letter-spacing: -1.5rpx; font-variant-numeric: tabular-nums; }
+.unit { color: #63636b; font-size: 22rpx; line-height: 1.4; }
+.hero .value { font-size: 120rpx; font-weight: 700; letter-spacing: -6rpx; }
+.hero .unit { font-size: 32rpx; margin-left: 4rpx; }
+.hero .label { font-size: 26rpx; margin-bottom: 12rpx; }
+.accent .value { color: #167d3e; }
+.inverse, .inverse .value { color: #fff; }
+.inverse .label, .inverse .unit { color: #b9b9c0; }

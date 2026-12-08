@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="tag">RUNNINGSYSTEM · M1</view>
+  <view class="title">接口与轨迹回放</view>
+  <view>不申请位置权限，连接本机后端，验证记录、补传、计圈、校园规则和样本热度。</view>
+  <view class="warning">开发身份 + 虚构 DEMO 校园 + 模拟轨迹。这里没有真实学校成绩，也不代表手机定位已通过。</view>
+  <view class="small">后端：{{apiBase}}</view>
+  <button bindtap="replay" disabled="{{busy}}">{{busy ? '正在回放…' : '运行 M1 服务端回放'}}</button>
+  <button bindtap="abandon" disabled="{{busy}}">放弃本次未完成的模拟会话</button>
+  <button bindtap="device" disabled="{{busy}}">查看 M0 设备能力检测</button>
+  <view wx:if="{{runId}}" class="small">会话：{{runId}}</view>
+  <view wx:if="{{notice}}" class="warning">{{notice}}</view>
+  <view wx:for="{{rows}}" wx:key="index" class="card"><view>{{item.ok ? '通过' : '待处理'}} · {{item.name}}</view><view>{{item.message}}</view></view>
+  <view wx:if="{{result}}" class="card">{{result}}</view>
+</view>

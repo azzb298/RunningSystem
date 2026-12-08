@@ -1,0 +1,68 @@
+<page-meta page-style="{{petSheetOpen?'overflow: hidden;':''}}"/>
+<view class="page">
+  <view class="page-header home-hero">
+    <view class="row"><text class="eyebrow">今天的运动</text><text class="pill">{{mock?'开发 mock':'前台记录'}}</text></view>
+    <view class="title-row"><view class="title">轻松开跑</view><button wx:if="{{features.fortune}}" class="fortune-entry" bindtap="fortune" disabled="{{!logged||fortuneLoading}}" aria-label="{{fortune?'查看每日跑签':'抽取每日跑签'}}"><ui-icon name="spark" tone="green"/><text>{{fortuneLoading?'抽签中…':'每日跑签'}}</text></button></view>
+    <view class="muted">按自己的节奏，跑好今天这一程。</view>
+    <view class="campus-art" aria-hidden="true"><view class="hill"/><view class="tree tree-left"/><view class="building">▦</view><view class="tree tree-right"/></view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}<button bindtap="load">重新加载</button></view>
+  <button wx:if="{{!logged}}" class="primary" bindtap="signIn">登录并选择学校</button>
+  <view wx:if="{{remoteActive}}" class="card recovery"><view class="heading">有一条未完成记录</view><view class="muted">本机未找到对应缓存。请在原设备恢复或补传；无法恢复时，可放弃继续记录以开始下一次跑步。</view><button bindtap="abandonRemote">放弃这条未完成记录</button></view>
+  <view wx:if="{{active}}" class="card recovery">
+    <view class="heading">继续上一次运动</view>
+    <view class="muted">恢复记录或完成补传后，可开始下一次跑步。</view>
+    <button bindtap="resume">恢复 / 同步记录</button>
+  </view>
+
+  <view class="section-label"><view class="heading">跑步模式</view><button wx:if="{{features.plans}}" class="text-action" bindtap="plans">管理计划</button></view>
+  <view class="mode-segments" role="group" aria-label="选择跑步模式">
+    <button wx:for="{{modes}}" wx:key="*this" class="mode-option {{modeIndex==index?'mode-active':''}}" data-index="{{index}}" bindtap="modeChange" disabled="{{loading}}" aria-label="{{item}}{{modeIndex==index?'，已选中':''}}">{{item}}</button>
+  </view>
+  <view class="mode-hint">{{modeHints[modeIndex]}}</view>
+  <view wx:if="{{mode!='free'}}" class="plan-selection">
+    <view class="field-label">{{mode=='campus'?'校园任务':'本次目标'}}</view>
+    <picker class="plan-picker" range="{{planNames}}" value="{{planIndex}}" bindchange="planChange" disabled="{{loading}}"><view class="row"><text class="picker-value">{{planNames[planIndex]}}</text><ui-icon name="chevron"/></view></picker>
+    <view class="muted">{{summary}}</view>
+  </view>
+
+  <view class="section-label"><view class="heading">跑步场地</view></view>
+  <view class="card venue-card">
+    <picker class="venue-picker" range="{{venueNames}}" value="{{venueIndex}}" bindchange="venueChange" aria-label="更换跑步场地">
+      <view class="venue-select">
+        <view class="venue-icon"><ui-icon name="pin" tone="green"/></view>
+        <view class="venue-copy">
+          <view class="venue-title"><text class="venue-name">{{venueIndex>0?venues[venueIndex-1].display_name:'不选场地'}}</text><text wx:if="{{venueIndex>0&&venues[venueIndex-1].is_demo}}" class="demo-tag">DEMO</text></view>
+          <view wx:if="{{venueIndex>0}}" class="venue-status {{venues[venueIndex-1].opening_status=='open'?'venue-open':''}}">{{venues[venueIndex-1].display_status}}{{venues[venueIndex-1].is_demo?' · 仅作演示':''}}</view>
+          <view wx:else class="muted">自由记录自己的跑步路线</view>
+        </view>
+        <view class="change-control">更换</view>
+      </view>
+    </picker>
+    <view class="venue-footer"><view class="heat-copy"><view class="heat-note">{{heat}}</view><view wx:if="{{heatUpdated}}" class="heat-time">{{heatUpdated}}</view></view><button class="text-action refresh" bindtap="refreshHeat">刷新</button></view>
+    <view wx:if="{{venueIndex>0&&venues[venueIndex-1].is_demo}}" class="demo-note">演示场地不代表真实开放情况。</view>
+  </view>
+
+  <view wx:if="{{features.assistant}}" class="card state-card"><picker class="state-picker" range="{{selfOptions}}" value="{{selfIndex}}" bindchange="selfChange"><view class="row"><text>今天的状态</text><view class="state-value"><text>{{selfOptions[selfIndex]}}</text><ui-icon name="chevron"/></view></view></picker></view>
+  <pet-companion wx:if="{{features.pet}}" enabled="{{features.pet}}" refresh-key="{{petRefreshKey}}" bind:signin="signIn" bind:overlaychange="petOverlayChange"/>
+  <button class="primary start" bindtap="start" disabled="{{loading||!logged||remoteActive}}">开始跑步</button>
+  <view class="run-footnote">保持小程序在前台，使用常亮与口袋防误触。</view>
+  <button wx:if="{{mock}}" class="text-action demo" bindtap="demo" disabled="{{loading}}">开发演示 · 200 米轨迹回放</button>
+
+  <block wx:if="{{features.assistant}}">
+  <view class="section-label ai-label"><view class="heading">AI 陪跑</view></view>
+  <view class="card">
+    <view class="section-heading"><ui-icon name="spark" tone="green"/><view class="heading">跑前建议</view><text class="muted">可选</text></view>
+    <block wx:if="{{advice}}">
+      <view class="subheading">{{advice.recommendation.headline}}</view>
+      <view>{{advice.recommendation.body}}</view>
+      <view wx:for="{{advice.reasons}}" wx:key="*this" class="muted">{{item}}</view>
+      <view class="footnote">{{advice.source}} · {{advice.status}}</view>
+      <button bindtap="adopt">采用场地 / 转为自定目标</button>
+    </block>
+    <view wx:else class="muted">结合当前计划和已保存记录，给这次跑步一点参考。也可以直接开跑。</view>
+    <button class="quiet" bindtap="advice" disabled="{{loading||!logged}}">{{loading?'处理中…':'获取当前建议'}}</button>
+  </view>
+  </block>
+  <view class="footnote">锁屏持续记录尚未启用。</view>
+</view>

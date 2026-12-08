@@ -1,0 +1,15 @@
+{
+  "restored_into_disposable_database": true,
+  "source_database_overwritten": false,
+  "restored_revision": "bdffa9fe3d03",
+  "record_counts": {
+    "run_sessions": 8,
+    "track_points": 35,
+    "run_events": 20,
+    "run_reviews": 0,
+    "task_credits": 3
+  },
+  "unvalidated_foreign_keys": 0,
+  "backup": ".local/backups/before-ab-20261206T150932Z.dump",
+  "disposable_database_removed": true
+}

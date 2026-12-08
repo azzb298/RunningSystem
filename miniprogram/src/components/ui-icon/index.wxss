@@ -1,0 +1,2 @@
+:host { display: inline-flex; flex-shrink: 0; vertical-align: middle; }
+.icon { display: block; width: 44rpx; height: 44rpx; }

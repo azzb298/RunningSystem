@@ -1,0 +1,36 @@
+<view class="page">
+  <view class="page-header"><view class="eyebrow">{{run.snapshot.recording_source=='replay'?'DEMO · 合成回放结果':'已保存的运动记录'}}</view><view class="title">跑步详情</view></view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{run}}" class="card">
+    <view wx:if="{{run.validity.status=='invalid'}}" class="warning">异常记录：{{validityReasons}}。仅保留历史，不参与有效统计、反馈或奖励。</view>
+    <view class="result-status"><text class="pill">{{validityLabel}}</text><text class="pill status-pill">{{run.state=='completed'?'服务端已保存':'尚未完成对账，不能视为已计入'}}</text></view>
+    <ui-metric label="{{run.validity.status=='invalid'?'可识别距离（不计入）':'有效距离'}}" value="{{distance}}" unit="公里" size="hero" accent/>
+    <view class="muted">记录距离 {{recorded}} km</view>
+    <view class="divider"/>
+    <view class="metrics"><ui-metric label="平均配速" value="{{pace}}" unit="/公里"/><ui-metric label="运动时间" value="{{moving}}"/></view>
+    <view class="detail-row row"><text class="muted">经过时间</text><text>{{elapsed}}</text></view>
+    <view class="detail-row row"><text class="muted">完整圈数</text><text>{{!run.statistics?'—':run.statistics.lap_count===null?'未配置':run.statistics.lap_count}}</text></view>
+    <view class="detail-row"><view class="row"><text class="muted">热量</text><text>{{!run.statistics||run.statistics.calories_kcal===null?'资料不足，无法估算':run.statistics.calories_kcal+' kcal'}}</text></view><view wx:if="{{run.statistics&&run.statistics.calories_kcal!==null}}" class="footnote">根据资料粗略估算</view></view>
+  </view>
+  <view wx:if="{{run.mode=='campus'}}" class="card"><view class="row"><view class="heading">校园结果</view><text class="pill">{{run.decision.credited?'已计入':'未计入'}}</text></view><view class="subheading">{{run.decision.status||'自由/自定记录'}}</view><view class="muted">{{reasons}}</view><view class="footnote">质量标记：{{quality}}</view></view>
+  <view class="section-title">路线与分段</view>
+  <view class="card">
+    <map wx:if="{{points.length}}" latitude="{{latitude}}" longitude="{{longitude}}" polyline="{{polyline}}" scale="17" include-points="{{points}}"/>
+    <view wx:else class="muted">暂无路线点</view>
+    <view class="footnote">{{routeNotice}} · 中断段不连线；虚线为孤立跳点剔除后的短距离连接。原始坐标保留，地图显示系统处理结果。</view>
+    <view wx:for="{{splits}}" wx:key="kilometre" class="row detail-row"><text>第 {{item.kilometre}} 公里</text><text>{{item.pace}} · {{item.quality}}</text></view>
+    <view wx:if="{{!splits.length}}" class="footnote">未满 1 公里，暂无完整公里分段</view>
+  </view>
+  <view wx:if="{{features.assistant&&run.state=='completed'&&run.validity.status=='valid'}}" class="card">
+    <view class="heading">现在感觉如何</view><view class="muted">可跳过，不影响查看完整结果。</view>
+    <view class="actions"><button class="{{feeling=='easy'?'selected':''}}" data-value="easy" bindtap="feeling">轻松</button><button class="{{feeling=='moderate'?'selected':''}}" data-value="moderate" bindtap="feeling">适中</button><button class="{{feeling=='hard'?'selected':''}}" data-value="hard" bindtap="feeling">较吃力</button></view>
+    <view wx:if="{{feeling}}" class="footnote">已保存体感：{{feeling=='easy'?'轻松':feeling=='moderate'?'适中':'较吃力'}}</view>
+  </view>
+  <view wx:if="{{features.assistant&&run.state=='completed'&&run.validity.status=='valid'}}" class="card">
+    <view class="section-heading"><ui-icon name="spark" tone="green"/><view class="heading">跑后复盘</view></view>
+    <block wx:if="{{analysis.result}}"><view class="subheading">{{analysis.result.recommendation.headline}}</view><view>{{analysis.result.recommendation.body}}</view><view wx:for="{{analysis.result.reasons}}" wx:key="*this" class="muted">{{item}}</view><view class="footnote">{{analysis.result.source}} · {{analysis.result.status}}</view></block>
+    <view wx:else class="muted">{{analysis.state=='processing'||analysis.state=='pending'?'分析处理中，不影响已保存的运动结果。':'分析可按需生成，稍后可刷新查看。'}}</view>
+    <view class="actions"><button bindtap="analyze">请求 / 重试分析</button><button class="quiet" bindtap="analysisStatus">刷新分析状态</button></view>
+  </view>
+  <button bindtap="load" disabled="{{loading}}">刷新运动结果</button>
+</view>

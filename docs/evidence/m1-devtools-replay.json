@@ -1,0 +1,44 @@
+{
+  "tested_at": "2026-11-26T09:53:12.567325+00:00",
+  "source": "actual_wechat_devtools_UI_and_project_PostgreSQL",
+  "tool_version": "2.02.2609250 Stable",
+  "base_library": "3.18.1",
+  "project": "RunningSystem",
+  "identity": "mock",
+  "is_demo": true,
+  "session_id": "ae99f789-adaa-48fd-87d7-e46c3419e46e",
+  "state": "completed",
+  "effective_distance_m": 200.0,
+  "lap_count": 1,
+  "elapsed_s": 40.0,
+  "moving_s": 40.0,
+  "credit_rows": 1,
+  "presence_rows_for_session": 0,
+  "ui_reported_heat": 0,
+  "ui_reported_replay_passed": true,
+  "ui_errors": 0,
+  "ui_warnings": 4,
+  "shared_urlCheck": true,
+  "private_urlCheck": false,
+  "private_config_git_ignored": true,
+  "true_device_verified": false,
+  "verified_sessions": [
+    {
+      "session_id": "ae99f789-adaa-48fd-87d7-e46c3419e46e",
+      "state": "completed",
+      "distance_m": 200,
+      "laps": 1,
+      "credit_rows": 1,
+      "presence_rows": 0
+    },
+    {
+      "session_id": "24e4cc65-725d-4c13-891c-d39f142fe716",
+      "state": "completed",
+      "distance_m": 200,
+      "laps": 1,
+      "credit_rows": 1,
+      "presence_rows": 0
+    }
+  ],
+  "final_build_ui_session_id": "24e4cc65-725d-4c13-891c-d39f142fe716"
+}

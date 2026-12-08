@@ -1,0 +1,52 @@
+AI 陪跑 UI 轻量化改造验证
+日期：2026-11-27（Asia/Shanghai）
+
+范围
+原生微信小程序 TypeScript / WXML / WXSS；Vue 3 管理端。
+安装并读取 anthropics/skills 的 frontend-design Skill。
+浅灰 #f2f2f7、白色 #ffffff、黑色 #000000、文字绿 #167d3e、操作绿 #a5ef38。
+全局样式、ui-metric / ui-icon 两个原生复用组件、原生两 Tab 图标。
+首页、我的、运动中、结果、历史、计划、资料、设置与开发检测页统一样式。
+管理端 CSS 抽出至 admin/src/theme.css，保留原有模板操作和脚本。
+PNG 图标由 miniprogram/scripts/icons.py 生成，使用 Python 标准库，20 个图标共 12281 字节。
+没有新增 npm/pnpm 依赖，没有修改后端、现有业务 TypeScript 或 API。
+
+自动验证
+miniprogram: pnpm test — 3 test files, 38 tests passed。
+miniprogram: pnpm build — TypeScript、WXML 条件指令检查、资源复制成功。
+admin: pnpm build — vue-tsc 与 Vite 生产构建成功。
+最终补齐结果页统计为空时的圈数/热量占位、历史状态中文显示后，再次 pnpm build 成功。
+与改造前的本轮临时副本比较：
+- 所有已有小程序 TypeScript 业务文件逐字节一致。
+- 所有已有 WXML bind/catch 处理器和 data-* 参数多重集合一致。
+- app.json 页面路由、原生两 Tab 路径/名称、定位声明一致。
+- Vue App.vue 的 script setup 部分逐字节一致。
+- 两个新组件的 TS/JSON/WXML/WXSS 文件和注册路径齐全。
+
+实际运行观察
+使用已有本机服务；后端 readiness 200；原生开发工具实际热重载新 dist。
+微信开发者工具 2.02.2609250 Stable，基础库 3.18.1，iPhone 12/13 (Pro) 模拟器：
+- 首页白卡、长场地名称换行、绿色开跑按钮、底部跑步/我的图标正常。
+- 两 Tab 切换；我的本周 0.20 公里 / 1 次 / 01:30 正常渲染。
+- 我的 → 历史与 28 天趋势 → 已存结果的导航正常。
+- 自定计划空状态、距离/时长/配速表单可见，未创建额外测试计划。
+- 新增 DEMO 合成回放显示 0.20 公里、03:20 配速、00:40 时间、1 圈。
+- 暂停后标题和按钮切换为“已暂停 / 继续”。
+- 口袋模式黑底，核心数字可读，普通操作按钮隐藏；长按后滑块出现。
+- 返回首页后恢复入口出现，恢复后保留暂停与本地记录状态。
+- 开发工具显示 0 个 Errors；现有基础库、资源预加载、开发本地网络配置警告仍存在。
+
+后台运行检查
+浏览器检查桌面登录页与 390px 窄屏表单；scrollWidth=clientWidth=390，无横向溢出。
+最初使用 http://127.0.0.1:5173 时，登录请求受原有 CORS 白名单拒绝。
+后端配置及 README 均规定 http://localhost:5173；已改用该地址，不改变安全配置。
+localhost Origin 的 OPTIONS 预检成功，Access-Control-Allow-Origin 正确。
+通过本机 HTTP 使用已有 DEMO 管理员凭据认证成功，catalog、runs 列表、audits 列表返回 200 JSON。
+该验证用会话已 logout；未改动学校、场地、计划版本或人工成绩。
+未完成后台浏览器登录后的所有标签页操作验证，不以 API 检查替代它。
+
+本轮验证边界
+原生弹窗的坐标控制间歇返回 noWindowsAvailable；结束保存确认未完成。
+本轮创建的 DEMO 回放仍为暂停的待处理记录，已上传 5 个点，尚不能声称本轮端到端结束保存通过。
+口袋模式长按与滑块显示已观察；5 秒内组合滑动解锁未稳定完成，不声称本轮完整解锁流程通过。
+未进行真实手机 GPS、真机语音/常亮恢复、微信正式登录、发布或真实模型调用验收。

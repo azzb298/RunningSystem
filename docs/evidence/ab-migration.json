@@ -1,0 +1,21 @@
+{
+  "backup": ".local/backups/before-ab-20261206T150932Z.dump",
+  "before": {
+    "run_sessions": 8,
+    "track_points": 35,
+    "run_events": 20,
+    "run_reviews": 0,
+    "task_credits": 3
+  },
+  "after": {
+    "run_sessions": 8,
+    "track_points": 35,
+    "run_events": 20,
+    "run_reviews": 0,
+    "task_credits": 3
+  },
+  "legacy_pending_review": 0,
+  "legacy_review_audits": 0,
+  "history_recalculated": false,
+  "revision": "ab_organization"
+}

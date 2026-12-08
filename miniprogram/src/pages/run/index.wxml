@@ -1,0 +1,42 @@
+<view class="page {{pocket?'pocket':''}}">
+  <view class="page-header"><view class="eyebrow">{{source}}</view><view class="title">{{ended?'已结束':!collecting?'采集未启动':paused?'已暂停':'正在记录'}}</view><text class="pill status-pill">{{status}}</text></view>
+  <view wx:if="{{!pocket}}" class="map-panel">
+    <map wx:if="{{mapReady}}" id="run-map" class="run-map" latitude="{{mapLatitude}}" longitude="{{mapLongitude}}" scale="17" polyline="{{mapLines}}" polygons="{{mapPolygons}}" markers="{{mapMarkers}}" show-location="{{false}}" enable-scroll="{{true}}" enable-zoom="{{true}}" enable-rotate="{{false}}" enable-poi="{{true}}" bindregionchange="mapRegion" binderror="mapFailed" aria-label="操场与本次跑步路线地图"/>
+    <view wx:else class="map-empty"><ui-icon name="pin" tone="green"/><view class="heading">等待场地或跑点</view><view class="muted">选择带地图位置的场地，或恢复前台定位后，即可查看地图。</view></view>
+    <view class="map-info">
+      <view class="row"><text class="map-name">{{mapTitle}}</text><text wx:if="{{mapDemo}}" class="pill">DEMO 地图</text></view>
+      <view class="map-note">{{mapDemo?'虚构场地或合成回放，不代表真实操场。':!collecting?'定位采集未启动，地图仅展示场地或已保存跑点。':!mapHasPoint?'等待首个有效定位点。':'绿色为本次记录轨迹，中断的路段不会连线。'}}</view>
+      <view wx:if="{{mapReady}}" class="map-actions"><button class="small" bindtap="fitMap">查看路线</button><button class="small {{mapFollow?'selected':''}}" bindtap="followMap">{{mapHasPoint?'回到跑点':'回到场地'}}</button></view>
+      <view wx:if="{{mapTruncated}}" class="map-note">地图预览最近 2000 个定位点，完整记录仍保留。</view>
+      <view wx:if="{{mapError}}" class="map-note map-error">{{mapError}}</view>
+    </view>
+  </view>
+  <view class="card live-metrics">
+    <ui-metric label="本次距离" value="{{distance}}" unit="公里" size="hero" inverse="{{pocket}}" accent="{{!pocket}}"/>
+    <view class="divider"/>
+    <view class="metrics"><ui-metric inverse="{{pocket}}" label="实时配速" value="{{pace}}" unit="/公里"/><ui-metric inverse="{{pocket}}" label="运动时间" value="{{moving}}"/></view>
+    <view class="row run-secondary"><text>完整圈数 {{laps}}</text><text>经过 {{elapsed}}</text></view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{notice}}" class="muted">{{notice}}</view>
+  <view wx:if="{{reminder}}" class="card"><view class="section-heading"><ui-icon name="spark" tone="green"/><view class="heading">陪跑提醒</view></view>{{reminder}}</view>
+  <view wx:if="{{pocket&&locked}}" class="lock">
+    <view class="heading">口袋防误触已开启</view><view>普通触碰不能暂停或结束</view>
+    <button class="unlock-button" bindtouchstart="holdStart" bindtouchend="holdEnd">按住至少 0.7 秒，再滑动解锁</button>
+    <slider wx:if="{{armed}}" value="0" bindchange="slide" min="0" max="100" activeColor="#a5ef38"/>
+    <view class="muted">解锁 20 秒后自动重新锁定。系统锁屏键和系统手势无法屏蔽。</view>
+  </view>
+  <view wx:else>
+    <button wx:if="{{!ended&&!collecting}}" class="primary" bindtap="retryCapture">恢复前台采集</button>
+    <view wx:if="{{!ended}}" class="actions run-actions"><button class="primary run-button" bindtap="pause">{{paused?'继续':'暂停'}}</button><button class="run-button" bindtap="pocket">{{pocket?'退出口袋模式':'口袋模式'}}</button></view>
+    <button wx:if="{{!ended}}" class="danger" bindtap="finish">结束并保存</button>
+    <button wx:if="{{!ended}}" class="quiet" bindtap="voice">本次语音：{{voiceEnabled?'开':'关'}}</button>
+    <view class="divider"/>
+    <button wx:if="{{!synced}}" class="quiet" bindtap="abandon">放弃异常记录（保留本地数据）</button>
+    <button bindtap="sync">重试同步</button>
+    <button wx:if="{{synced}}" class="primary" bindtap="result">查看已保存结果</button>
+    <button class="quiet" bindtap="back">{{ended?'返回跑步页':'切出并记录采集中断'}}</button>
+  </view>
+  <view class="footnote">本地有效距离，最终结果由服务端校验。已保存 {{points}} 个点，服务端确认 {{ack}} 个。</view>
+  <view class="footnote">请保持前台。切出、手动锁屏、权限中断不会补造缺失轨迹。</view>
+</view>

@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2018","module":"CommonJS","strict":true,"skipLibCheck":true,"lib":["ES2018"],"types":["miniprogram-api-typings"],"rootDir":"src","outDir":"dist","noEmitOnError":true},"include":["src/**/*.ts"]}
