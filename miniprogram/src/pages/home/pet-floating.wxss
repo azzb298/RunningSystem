@@ -1,0 +1,10 @@
+/* 首页宠物悬浮入口的页面留白（chunk-ui-5-1-01）。
+   只在首页 .page 同时带上 pet-floating-enabled 时生效，
+   未启用宠物功能的页面/首页保持原有底部留白不变。
+   胶囊浮层固定悬于右下角（高度 210rpx + 底距 24rpx + 与内容间隔 24rpx），
+   这里预留 210rpx + 24rpx + 24rpx + 安全区，
+   使页面最后的内容以及开始/恢复按钮都能滚动到胶囊上方被点击。
+   浮层不占原文档流空间，故用 padding 而非 margin 抬高滚动底部。 */
+.page.pet-floating-enabled {
+  padding-bottom: calc(210rpx + 24rpx + 24rpx + env(safe-area-inset-bottom));
+}

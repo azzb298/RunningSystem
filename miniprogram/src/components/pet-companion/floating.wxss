@@ -1,0 +1,25 @@
+/* 首页宠物悬浮入口（chunk-ui-5-1-01 / chunk-ui-5-2-01）。
+   层级：胶囊 z-index 100，低于组件内 .pet-overlay 面板的 1000，
+   面板展开时胶囊由 wx:if 隐藏，避免叠加。
+   定位：fixed 贴首页右下角，宽度 316rpx 高 210rpx，仅占实际容器，
+   不铺满全屏、不拦截页面其他区域的点击。
+   底部留白：24rpx + 安全区。小程序窗口已排除原生 tabBar，无需额外 50px。
+   容器本身脱离文档流，首页通过 .page.pet-floating-enabled 的底部
+   padding 预留同等高度，保证末尾内容与开始/恢复按钮可滚动到胶囊上方。 */
+/* 覆盖组件原有 inline 文档流占位：改为固定悬浮层。 */
+.companion-space {
+  position: fixed;
+  right: 32rpx;
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  width: 316rpx;
+  height: 210rpx;
+  margin: 0;
+  padding: 0;
+  z-index: 100;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+/* 小鸡蛋出胶囊上缘的占位已在 316×210rpx 容器内，不能被裁切。 */
+.companion-space .companion {
+  pointer-events: auto;
+}

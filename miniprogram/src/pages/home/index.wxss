@@ -45,3 +45,5 @@
 .tree::after { content: ''; position: absolute; width: 6rpx; height: 40rpx; background: #A6CA91; left: 30rpx; bottom: -12rpx; }
 .tree-left { left: 44rpx; }.tree-right { right: 20rpx; width: 90rpx; height: 80rpx; }
 .building { position: absolute; right: 136rpx; bottom: -12rpx; color: #BBD4A8; font-size: 100rpx; line-height: 1; }
+
+@import "./pet-floating.wxss";

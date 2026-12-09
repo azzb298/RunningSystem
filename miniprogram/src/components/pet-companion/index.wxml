@@ -1,4 +1,4 @@
-<view class="companion-space" wx:if="{{enabled}}">
+<view class="companion-space" wx:if="{{enabled && !sheetOpen}}">
   <button class="companion {{view.warning?'companion-warning':''}}" bindtap="open" aria-label="{{error?'养成暂不可用，点击重试':view.title+'，点击查看养成'}}">
     <image wx:if="{{view.image && !imageFailed}}" class="companion-character" src="{{view.image}}" mode="aspectFit" binderror="imageError"/>
     <view wx:else class="egg companion-egg {{view.stage=='empty'?'egg-empty':''}}"><view class="egg-spot spot-one"/><view class="egg-spot spot-two"/></view>

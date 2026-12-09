@@ -54,3 +54,5 @@ button::after { border: 0; }
 .collection-date { font-size: 22rpx; color: #697168; text-align: center; margin-top: 12rpx; }
 .empty-collection { display: flex; align-items: center; text-align: center; flex-direction: column; gap: 20rpx; padding: 40rpx 12rpx 70rpx; color: #18251b; font-size: 28rpx; }
 .collection-book { font-size: 80rpx; color: #bdd4b6; line-height: 1.2; }
+
+@import "./floating.wxss";
