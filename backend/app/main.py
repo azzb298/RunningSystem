@@ -9,7 +9,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from app import assistant, auth, catalog, management, organization, pets, runs
+from app import (
+    assistant,
+    auth,
+    campus_publish,
+    catalog,
+    management,
+    organization,
+    pets,
+    runs,
+)
 from app.config import Settings
 from app.errors import ApiError
 
@@ -107,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(catalog.router)
+    app.include_router(campus_publish.router)
     app.include_router(runs.router)
     app.include_router(assistant.router)
     app.include_router(management.router)

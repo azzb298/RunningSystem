@@ -22,6 +22,6 @@ test_env.update(TEST_DATABASE_URL=config['TEST_DATABASE_URL'],
 subprocess.run(['.venv/bin/pytest', '-q'], cwd='backend', env=test_env, check=True)
 PY
 (cd miniprogram && pnpm test && pnpm build)
-(cd admin && pnpm build)
+(cd admin && pnpm test && pnpm build)
 echo 'PASS: backend checks, real PostgreSQL isolation test, device adapter simulations, both frontend builds.'
 echo 'Not included: DevTools import, account capabilities, live services or true device tests.'

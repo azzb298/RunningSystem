@@ -139,7 +139,12 @@ class CampusPlanVersion(Entity):
     version: Mapped[int] = mapped_column(Integer)
     rules: Mapped[dict] = mapped_column(JSONB)
     published_by: Mapped[UUID] = mapped_column(ForeignKey("admin_accounts.id"))
-    __table_args__ = (UniqueConstraint("plan_id", "version"),)
+    request_key: Mapped[str | None] = mapped_column(String(100))
+    request_hash: Mapped[str | None] = mapped_column(String(64))
+    __table_args__ = (
+        UniqueConstraint("plan_id", "version"),
+        UniqueConstraint("plan_id", "request_key", name="uq_campus_publish_key"),
+    )
 
 
 class UserPlan(Entity):

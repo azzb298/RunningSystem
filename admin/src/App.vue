@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import OrganizationPanel from "./OrganizationPanel.vue";
+import { createPublishAttempt } from "./campusPublish";
 type Catalog = {
   username: string;
   role: string;
@@ -80,6 +81,8 @@ const selected = ref<Run | null>(null),
   reason = ref(""),
   audits = ref<Audit[]>([]),
   nextAudit = ref<number | null>(0);
+const publishAttempt = createPublishAttempt();
+const editingVersion = ref(0);
 const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 async function api<T>(
   method: string,
@@ -129,6 +132,7 @@ function login() {
       username: username.value,
       password: password.value,
     });
+    publishAttempt.reset();
     token.value = r.access_token;
     password.value = "";
     sessionStorage.setItem("running-admin", token.value);
@@ -136,6 +140,7 @@ function login() {
   });
 }
 function logout() {
+  publishAttempt.reset();
   void action(async () => {
     await api("POST", "/auth/logout");
     token.value = "";
@@ -210,6 +215,8 @@ function closeVenue() {
 }
 function choosePlan() {
   const p = catalog.value?.plans.find((p) => p.id === planId.value);
+  editingVersion.value = p?.versions[0]?.version || 0;
+  publishAttempt.reset();
   rules.value = pretty(
     p?.versions[0]?.rules || {
       recognized_venue_ids: [],
@@ -241,11 +248,19 @@ function createPlan() {
     notice.value = "计划已创建，请配置并发布首个版本。";
   });
 }
+function reloadPlan() {
+  void action(async () => {
+    if (!confirm("重新载入会替换当前未发布的编辑内容，继续？")) return;
+    await load();
+    choosePlan();
+  });
+}
 function publish() {
   void action(async () => {
     const body = JSON.parse(rules.value);
     if (!confirm("发布新的不可变版本？已经开始的运动保留原快照。")) return;
-    await api("POST", `/admin/campus-plans/${planId.value}/versions`, body);
+    const request = publishAttempt.request(planId.value, editingVersion.value, body);
+    await api("POST", `/admin/campus-plans/${planId.value}/versions:publish`, request);
     await load();
     choosePlan();
     notice.value = "新版本已发布，旧版本保留。";
@@ -454,7 +469,7 @@ if (token.value) void action(load);
           ><button @click="createPlan" :disabled="busy || !newPlan">
             创建计划</button
           ><label
-            >选择计划<select v-model="planId" @change="choosePlan">
+            >选择计划<select v-model="planId" @change="choosePlan" :disabled="busy">
               <option value="">请选择</option>
               <option v-for="p in catalog.plans" :value="p.id" :key="p.id">
                 {{ p.name }}
@@ -474,6 +489,8 @@ if (token.value) void action(load);
         </section>
         <section v-if="planId">
           <h2>发布新版本</h2>
+          <p class="muted">基于版本 v{{ editingVersion }} 编辑。遇到版本冲突，请重新载入最新规则后编辑。</p>
+          <button :disabled="busy" @click="reloadPlan">重新载入最新规则</button>
           <p class="muted">
             编辑规则 JSON；发布后不可修改。min_distance_m
             为米，配速为秒/公里，timing_basis 为 elapsed/moving，distance_basis
@@ -485,7 +502,7 @@ if (token.value) void action(load);
               {{ v.name }}：{{ v.id }}
             </p>
           </details>
-          <textarea v-model="rules" rows="25" spellcheck="false" /><button
+          <textarea v-model="rules" rows="25" spellcheck="false" :disabled="busy" /><button
             class="primary"
             @click="publish"
             :disabled="busy"
