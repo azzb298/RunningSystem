@@ -5,6 +5,7 @@
     "pages/profile/index",
     "pages/plans/index",
     "pages/run/index",
+    "pages/schedule/index",
     "pages/result/index",
     "pages/history/index",
     "pages/settings/index",

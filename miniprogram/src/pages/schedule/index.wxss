@@ -1,0 +1,2 @@
+.schedule-item { padding: 20rpx 0; border-bottom: 1rpx solid #e6ebe2; }
+textarea { width: 100%; box-sizing: border-box; min-height: 140rpx; }

@@ -417,3 +417,55 @@ class PetEvent(Entity):
     event_key: Mapped[str] = mapped_column(String(100), unique=True)
     kind: Mapped[str] = mapped_column(String(30))
     payload: Mapped[dict] = mapped_column(JSONB)
+
+
+class PersonalPlan(Entity):
+    __tablename__ = "personal_plans"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str] = mapped_column(String(100))
+    content_version: Mapped[int] = mapped_column(Integer, default=0)
+    schedule_version: Mapped[int] = mapped_column(Integer, default=0)
+    delay_days: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    checked_through: Mapped[date | None] = mapped_column(Date)
+    __table_args__ = (CheckConstraint("status IN ('draft','active','archived')"),)
+
+
+class PersonalPlanVersion(Entity):
+    __tablename__ = "personal_plan_versions"
+    plan_id: Mapped[UUID] = mapped_column(ForeignKey("personal_plans.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(100))
+    goal: Mapped[str] = mapped_column(String(500))
+    source: Mapped[str] = mapped_column(String(30), default="manual_test")
+    items: Mapped[list] = mapped_column(JSONB)
+    based_content_version: Mapped[int] = mapped_column(Integer)
+    based_schedule_version: Mapped[int] = mapped_column(Integer)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (UniqueConstraint("plan_id", "version"),)
+
+
+class PersonalPlanItem(Entity):
+    __tablename__ = "personal_plan_items"
+    plan_id: Mapped[UUID] = mapped_column(ForeignKey("personal_plans.id"))
+    version_id: Mapped[UUID] = mapped_column(ForeignKey("personal_plan_versions.id"))
+    position: Mapped[int] = mapped_column(Integer)
+    original_date: Mapped[date] = mapped_column(Date)
+    current_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(10))
+    target: Mapped[dict | None] = mapped_column(JSONB)
+    completed_run_id: Mapped[UUID | None] = mapped_column(ForeignKey("run_sessions.id"))
+    __table_args__ = (
+        UniqueConstraint("version_id", "position"),
+        CheckConstraint("kind IN ('train','rest')"),
+    )
+
+
+class PersonalPlanRequest(Entity):
+    __tablename__ = "personal_plan_requests"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    operation: Mapped[str] = mapped_column(String(100))
+    request_key: Mapped[UUID]
+    body_hash: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (UniqueConstraint("user_id", "operation", "request_key"),)

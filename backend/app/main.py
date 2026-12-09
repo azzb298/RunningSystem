@@ -16,6 +16,7 @@ from app import (
     catalog,
     management,
     organization,
+    personal_plans,
     pets,
     runs,
 )
@@ -54,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/assistant/",
                     "/fortune/",
                     "/me/plans",
+                    "/me/personal-plans",
                     "/campus-plans",
                     "/admin/campus-plans",
                 )
@@ -122,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(management.router)
     app.include_router(organization.router)
     app.include_router(pets.router)
+    app.include_router(personal_plans.router)
 
     @app.get("/api/v1/capabilities")
     def capabilities():

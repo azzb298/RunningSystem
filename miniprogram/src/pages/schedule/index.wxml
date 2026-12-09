@@ -1,0 +1,16 @@
+<view class="page">
+  <view class="page-header"><view class="eyebrow">目标与日程</view><view class="title">个人计划</view></view>
+  <view class="muted">当前支持人工输入测试草稿，尚未接入 AI 生成。距离单位为米，时长单位为分钟。</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view><view wx:if="{{notice}}" class="card">{{notice}}</view>
+  <view wx:for="{{plans}}" wx:key="id" wx:for-item="plan" class="card">
+    <view class="heading">{{plan.name}}</view><view class="muted">内容 v{{plan.content_version}} · 日程 v{{plan.schedule_version}} · 累计延迟 {{plan.delay_days}} 天</view>
+    <view wx:for="{{plan.items}}" wx:key="id" class="schedule-item"><view>{{item.date}} · {{item.kind==='rest'?'休息':'训练'}} · {{item.kind==='rest'?'无需完成':(item.completed_run_id?'已完成':'未完成')}}</view><view wx:if="{{item.target}}" class="muted">{{item.target.distance_m||'—'}} 米 · {{item.target.duration_s||'—'}} 秒</view></view>
+    <view wx:for="{{plan.versions}}" wx:for-item="version" wx:key="id" class="schedule-item"><view>版本 {{version.version}} · {{version.confirmed_at?'已确认':'草稿'}}</view><view>{{version.goal}}</view><view wx:for="{{version.items}}" wx:for-item="entry" wx:key="index" class="muted">{{entry.date}} · {{entry.kind==='rest'?'休息':'训练'}} · {{entry.target.distance_m||'—'}} 米 · {{entry.target.duration_s||'—'}} 秒</view><button wx:if="{{!version.confirmed_at}}" data-plan="{{plan.id}}" data-version="{{version.id}}" bindtap="confirm" disabled="{{loading}}">确认此草稿</button></view>
+    <button data-id="{{plan.id}}" bindtap="edit" disabled="{{loading}}">基于当前日程创建调整草稿</button>
+  </view>
+  <button wx:if="{{nextOffset!==null}}" bindtap="more" disabled="{{loading}}">加载更多计划</button>
+  <view class="card"><view class="heading">{{editing?'调整草稿':'新建草稿'}}</view><input value="{{name}}" data-field="name" bindinput="input" placeholder="计划名称" maxlength="100" disabled="{{loading}}"/><textarea value="{{goal}}" data-field="goal" bindinput="input" placeholder="长期目标" maxlength="500" disabled="{{loading}}"/>
+    <view wx:for="{{entries}}" wx:key="index" class="schedule-item"><picker mode="date" value="{{item.date}}" data-index="{{index}}" data-field="date" bindchange="entryInput" disabled="{{loading}}"><view>{{item.date}} · {{item.kind==='rest'?'休息':'训练'}}（点此选日期）</view></picker><view wx:if="{{item.kind==='train'}}" class="row"><input type="digit" value="{{item.distance}}" data-index="{{index}}" data-field="distance" bindinput="entryInput" placeholder="距离（米）" disabled="{{loading}}"/><input type="digit" value="{{item.minutes}}" data-index="{{index}}" data-field="minutes" bindinput="entryInput" placeholder="时长（分钟）" disabled="{{loading}}"/></view><button data-index="{{index}}" bindtap="remove" disabled="{{loading}}">移除此项</button></view>
+    <view class="row"><button data-kind="train" bindtap="add" disabled="{{loading}}">添加训练</button><button data-kind="rest" bindtap="add" disabled="{{loading}}">添加休息</button></view><view class="muted">请按日期先后填写。保存草稿不会覆盖正式计划。</view><button class="primary" bindtap="save" disabled="{{loading}}">保存草稿</button><button bindtap="reset" disabled="{{loading}}">清空并新建</button>
+  </view>
+</view>

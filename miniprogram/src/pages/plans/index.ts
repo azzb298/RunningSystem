@@ -20,6 +20,7 @@ Page({
     }
     void this.load();
   },
+  schedule() { wx.navigateTo({ url: "/pages/schedule/index" }); },
   async load() {
     try {
       this.setData({
