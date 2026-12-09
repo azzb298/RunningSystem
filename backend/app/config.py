@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "test", "production"] = "development"
     auth_mode: Literal["mock", "wechat"] = "mock"
-    release_stage: Literal["free_run", "legacy"] = "free_run"
+    release_stage: Literal["free_run", "core", "legacy"] = "free_run"
     pet_enabled: bool = False
     pet_drop_probability: float = Field(default=0.35, ge=0, le=1)
     pet_energy_per_km: int = Field(default=10, ge=1, le=10000)

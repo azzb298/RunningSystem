@@ -22,6 +22,8 @@ type Analysis = {
 Page({
   data: {
     features: { ...BASE_FEATURES },
+    personalLabel: "",
+    personalReasons: "",
     validityLabel: "",
     validityReasons: "",
     id: "",
@@ -61,6 +63,8 @@ Page({
         s = r.statistics;
       this.setData({
         run: r,
+        personalLabel: typeof r.extensions?.personal_plan === "object" ? ({ completed: "已完成", not_completed: "未达标", excluded: "不参与结算", not_associated: "未关联" }[r.extensions.personal_plan.status] || "未完成") : "未关联",
+        personalReasons: typeof r.extensions?.personal_plan === "object" ? reasonText(r.extensions.personal_plan.reasons || []) : "",
         validityLabel: recordStatus(r),
         validityReasons: reasonText(r.validity?.reasons || []),
         distance: s ? km(s.effective_distance_m) : "—",

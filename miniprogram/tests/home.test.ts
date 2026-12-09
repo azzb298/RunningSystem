@@ -1,3 +1,4 @@
+import { beginRun } from "../src/services/runtime";
 import { features } from "../src/services/features";
 import { beforeAll, beforeEach, afterAll, describe, expect, it, vi } from "vitest";
 import { cachedCatalog, request, toast } from "../src/services/api";
@@ -136,4 +137,22 @@ it("keeps pet capability independent of venue catalog failures", async () => {
   expect(p.data.features.pet).toBe(true);
   expect(p.data.petRefreshKey).toBe(1);
   expect(p.data.error).toBe("catalog offline");
+});
+
+it("core custom uses today's item and campus keeps both associations", async () => {
+  const p = page(); p.data.features.personal_plans = true;
+  const item = { id: "item", personal_plan_item_id: "item", name: "今日", schedule_version: 7, target: { distance_m: 100 } };
+  vi.mocked(cachedCatalog).mockResolvedValueOnce({ value: { items: [item] }, offline: false });
+  await p.modeChange(selectMode(1));
+  expect(cachedCatalog).toHaveBeenCalledWith("/me/personal-plan-items?limit=100");
+  wxMock.showModal.mockImplementation((o: any) => o.success({ confirm: true }));
+  await p.startWith(false);
+  expect(beginRun).toHaveBeenLastCalledWith(expect.objectContaining({ personal_plan_item_id: "item", personal_schedule_version: 7, user_plan_id: undefined, cached_target: undefined }), item.target, undefined);
+  vi.mocked(cachedCatalog).mockResolvedValueOnce({ value: { items: [{ id: "task", name: "校园", latest_version: { id: "version", rules: { min_distance_m: 100 } } }] }, offline: false });
+  vi.mocked(request).mockResolvedValueOnce({ items: [item] });
+  await p.modeChange(selectMode(2)); p.data.personalIndex = 1;
+  await p.startWith(false);
+  expect(beginRun).toHaveBeenLastCalledWith(expect.objectContaining({ plan_version_id: "version", personal_plan_item_id: "item", personal_schedule_version: 7 }), expect.anything(), undefined);
+  await p.modeChange(selectMode(0)); await p.startWith(false);
+  expect(beginRun).toHaveBeenLastCalledWith(expect.objectContaining({ personal_plan_item_id: undefined }), expect.anything(), undefined);
 });

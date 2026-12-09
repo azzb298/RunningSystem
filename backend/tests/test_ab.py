@@ -64,7 +64,7 @@ def test_default_stage_and_free_run_finish_idempotence(api):
     upload(api, token, run, data[-1:])
     result = finish(api, token, run, end).json()["run"]
     assert result["validity"]["status"] == "valid"
-    assert result["extensions"]["personal_plan"] == "not_integrated"
+    assert result["extensions"]["personal_plan"] == {"status": "not_associated"}
     assert finish(api, token, run, end).json()["run"] == result
     assert (
         api.request("GET", "/me/overview", token=token).json()["week"]["record_count"]

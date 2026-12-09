@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/fortune/",
                     "/me/plans",
                     "/me/personal-plans",
+                    "/me/personal-plan-items",
                     "/campus-plans",
                     "/admin/campus-plans",
                 )
@@ -76,6 +77,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             response.headers["X-Request-ID"] = identifier
             return response
+        if config.release_stage == "core" and (
+            path.startswith(("/assistant/", "/fortune/"))
+            or (path.startswith("/runs/") and path.endswith(("/analysis", "/feedback")))
+        ):
+            return JSONResponse(
+                {
+                    "error": {
+                        "code": "MODULE_NOT_ENABLED",
+                        "message": "智能助手尚未接入",
+                        "request_id": identifier,
+                        "details": None,
+                    }
+                },
+                409,
+            )
         response = await call_next(request)
         response.headers["X-Request-ID"] = identifier
         return response
@@ -131,9 +147,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         legacy = config.release_stage == "legacy"
         return {
             "release_stage": config.release_stage,
-            "run_modes": ["free", "custom", "campus"] if legacy else ["free"],
+            "run_modes": ["free", "custom", "campus"]
+            if config.release_stage != "free_run"
+            else ["free"],
             "features": {
-                "plans": legacy,
+                "plans": config.release_stage != "free_run",
+                "personal_plans": config.release_stage == "core",
                 "assistant": legacy,
                 "fortune": legacy,
                 "pet": config.pet_enabled,

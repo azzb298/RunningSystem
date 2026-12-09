@@ -213,7 +213,7 @@ def start_run(
         if str(payload.venue_id) not in version.rules["recognized_venue_ids"]:
             raise ApiError(409, "VENUE_NOT_RECOGNIZED", "当前计划不认可所选场地")
         snapshot["rules"] = copy.deepcopy(version.rules)
-    elif payload.mode == "custom":
+    elif payload.mode == "custom" and payload.user_plan_id is not None:
         plan = missing(
             db.scalar(
                 select(UserPlan).where(
@@ -228,6 +228,9 @@ def start_run(
             if payload.cached_target
             else copy.deepcopy(plan.target)
         )
+    from app.personal_settlement import attach
+
+    attach(db, user, payload, snapshot)
     run = RunSession(
         user_id=user.id,
         client_uuid=payload.client_uuid,
@@ -671,6 +674,9 @@ def finish_run(
         ):
             decision["status"] = "not_completed"
             decision["reasons"].append("daily_limit_reached")
+        if not is_effective(run) or run.snapshot.get("recording_source") == "replay":
+            decision["status"] = "not_completed"
+            decision["reasons"].append("system_invalid_or_replay")
         if decision["status"] == "completed":
             db.add(
                 TaskCredit(
@@ -684,6 +690,9 @@ def finish_run(
             decision["credited"] = True
         run.decision = decision
         run.original_decision = copy.deepcopy(decision)
+    from app.personal_settlement import settle
+
+    settle(db, user, run)
     from app.pets import settle_reward
 
     settle_reward(db, user, run, request.app.state.settings)

@@ -1,5 +1,5 @@
 import { request } from "./api";
-export type Features = { plans: boolean; assistant: boolean; fortune: boolean; pet: boolean; school_header: boolean };
+export type Features = { plans: boolean; personal_plans?: boolean; assistant: boolean; fortune: boolean; pet: boolean; school_header: boolean };
 export const BASE_FEATURES: Features = { plans: false, assistant: false, fortune: false, pet: false, school_header: false };
 export async function features(): Promise<Features> {
   // Fail closed/offline into the free-running UI; never restore future modules

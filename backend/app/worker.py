@@ -15,7 +15,7 @@ from app.record_policy import is_effective
 
 
 def process_one(engine, settings):
-    if settings.release_stage == "free_run":
+    if settings.release_stage != "legacy":
         return False
     with Session(engine, expire_on_commit=False) as db:
         job = db.scalar(
@@ -69,7 +69,7 @@ def main():
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
     settings = Settings()
-    if settings.release_stage == "free_run":
+    if settings.release_stage != "legacy":
         print("Free-run release: assistant worker is disabled; existing jobs retained.")
         return
     engine = database_engine(settings.database_url)

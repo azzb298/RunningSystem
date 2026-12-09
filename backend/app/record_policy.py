@@ -35,12 +35,14 @@ def is_effective(run):
 
 
 def settlement_extensions(run):
-    """Expose committed pet reward snapshots; other modules remain unintegrated."""
+    """Expose each independently judged result from the committed transaction."""
     return {
         "eligible": is_effective(run)
         and run.snapshot.get("recording_source") != "replay",
-        "school_task": "not_integrated",
-        "personal_plan": "not_integrated",
+        "school_task": run.decision
+        if run.mode == "campus"
+        else {"status": "not_associated"},
+        "personal_plan": run.personal_result or {"status": "not_associated"},
         "pet_reward": run.pet_reward
         if run.pet_reward is not None
         else "not_integrated",

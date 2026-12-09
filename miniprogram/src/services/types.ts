@@ -59,7 +59,7 @@ export type ServerRun = {
     }>;
   } | null;
   validity?: { status: "valid" | "invalid" | "unassessed"; reasons: string[]; source: string };
-  extensions?: { eligible: boolean; school_task: string; personal_plan: string; pet_reward: string | { kind: string; amount?: number; pet_id?: string | null; prototype?: boolean } };
+  extensions?: { eligible: boolean; school_task: string | { status: string; credited?: boolean }; personal_plan: string | { status: string; reasons: string[] }; pet_reward: string | { kind: string; amount?: number; pet_id?: string | null; prototype?: boolean } };
   decision: { status: string; credited: boolean; reasons: string[] } | null;
 };
 export type StartRequest = {
@@ -68,6 +68,8 @@ export type StartRequest = {
   started_at: string;
   venue_id?: string;
   user_plan_id?: string;
+  personal_plan_item_id?: string;
+  personal_schedule_version?: number;
   plan_version_id?: string;
   cached_target?: Target;
   recording_source: "foreground" | "replay";

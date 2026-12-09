@@ -60,6 +60,7 @@ export class RunRuntime {
     if (this.journal.ending()) return;
     const activation = ++this.activation;
     try {
+      if (!this.journal.meta.remoteId && (this.journal.meta.request.mode === "campus" || this.journal.meta.request.personal_plan_item_id)) await this.sync();
       await screen.awake();
       if (activation !== this.activation) {
         await screen.exit(false);
@@ -239,7 +240,7 @@ export async function beginRun(
   try {
     await active.sync();
   } catch (e) {
-    if (input.mode === "campus") {
+    if (input.mode === "campus" || input.personal_plan_item_id) {
       active.error = message(e);
       throw e;
     }

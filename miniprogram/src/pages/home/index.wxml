@@ -1,5 +1,6 @@
 <page-meta page-style="{{petSheetOpen?'overflow: hidden;':''}}"/>
 <view class="page {{features.pet?'pet-floating-enabled':''}}">
+  <view wx:if="{{features.personal_plans}}" class="card"><button bindtap="plans">个人日程与草案</button><picker wx:if="{{mode=='campus'}}" range="{{personalNames}}" value="{{personalIndex}}" bindchange="personalChange"><view>同时关联：{{personalNames[personalIndex]}}</view></picker></view>
   <view class="page-header home-hero">
     <view class="row"><text class="eyebrow">今天的运动</text><text class="pill">{{mock?'开发 mock':'前台记录'}}</text></view>
     <view class="title-row"><view class="title">轻松开跑</view><button wx:if="{{features.fortune}}" class="fortune-entry" bindtap="fortune" disabled="{{!logged||fortuneLoading}}" aria-label="{{fortune?'查看每日跑签':'抽取每日跑签'}}"><ui-icon name="spark" tone="green"/><text>{{fortuneLoading?'抽签中…':'每日跑签'}}</text></button></view>

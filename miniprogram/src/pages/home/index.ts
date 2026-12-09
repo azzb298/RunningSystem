@@ -23,6 +23,8 @@ type Plan = {
   id: string;
   name: string;
   target?: Target;
+  personal_plan_item_id?: string;
+  schedule_version?: number;
   latest_version?: {
     id: string;
     version: number;
@@ -40,6 +42,8 @@ type Advice = {
     body: string;
     venue_id?: string;
     target?: Target;
+  personal_plan_item_id?: string;
+  schedule_version?: number;
   };
   reasons: string[];
 };
@@ -60,6 +64,9 @@ Page({
     venues: [] as Venue[],
     venueIndex: 0,
     venueNames: ["不选场地"],
+    personalItems: [] as Plan[],
+    personalNames: ["不关联个人计划"],
+    personalIndex: 0,
     plans: [] as Plan[],
     planIndex: 0,
     planNames: ["请选择"],
@@ -190,7 +197,7 @@ Page({
     let plans: Plan[] = [];
     if (mode !== "free") {
       const r = await cachedCatalog<{ items: Plan[] }>(
-        mode === "custom" ? "/me/plans?limit=100" : "/campus-plans?limit=100",
+        mode === "custom" ? (this.data.features.personal_plans ? "/me/personal-plan-items?limit=100" : "/me/plans?limit=100") : "/campus-plans?limit=100",
       );
       plans = r.value.items;
       if (r.offline)
@@ -199,6 +206,9 @@ Page({
             "当前使用离线计划缓存；校园模式必须在线创建，修改计划后请联网刷新。",
         });
     }
+    const personal = mode === "campus" && this.data.features.personal_plans
+      ? (await request<{ items: Plan[] }>("GET", "/me/personal-plan-items?limit=100")).items : [];
+    this.setData({ personalItems: personal, personalNames: ["不关联个人计划", ...personal.map(p => p.name)], personalIndex: 0 });
     const saved = wx.getStorageSync("selection:v2") || {};
     const index = Math.max(
       0,
@@ -383,8 +393,9 @@ Page({
   profile() {
     wx.navigateTo({ url: "/pages/profile/index" });
   },
+  personalChange(e: WechatMiniprogram.PickerChange) { this.setData({ personalIndex: Number(e.detail.value) }); },
   plans() {
-    wx.navigateTo({ url: "/pages/plans/index" });
+    wx.navigateTo({ url: this.data.features.personal_plans ? "/pages/schedule/index" : "/pages/plans/index" });
   },
   start() {
     void this.startWith(false);
@@ -429,14 +440,17 @@ Page({
                 max_pace_s_per_km: rules.max_pace_s_per_km,
               }
             : p?.target || {};
+      const personal = this.data.mode === "custom" ? p : this.data.mode === "campus" ? this.data.personalItems[this.data.personalIndex - 1] : undefined;
       await beginRun(
         {
           mode: this.data.mode as "free",
           venue_id: v?.id,
-          user_plan_id: this.data.mode === "custom" ? p?.id : undefined,
+          user_plan_id: this.data.mode === "custom" && !personal?.personal_plan_item_id ? p?.id : undefined,
+          personal_plan_item_id: personal?.personal_plan_item_id,
+          personal_schedule_version: personal?.personal_plan_item_id ? personal.schedule_version : undefined,
           plan_version_id:
             this.data.mode === "campus" ? p?.latest_version?.id : undefined,
-          cached_target: this.data.mode === "custom" ? target : undefined,
+          cached_target: this.data.mode === "custom" && !personal?.personal_plan_item_id ? target : undefined,
           recording_source: demo ? "replay" : "foreground",
         },
         target,

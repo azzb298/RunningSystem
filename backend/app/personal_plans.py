@@ -250,3 +250,43 @@ def confirm(
     result = plan_json(db, plan)
     request_record(db, user, operation, payload, result)
     return result
+
+
+@router.get("/me/personal-plan-items")
+def today_items(db: DB, user: Student, limit: Limit = 100, offset: Offset = 0):
+    from app.calculation import SHANGHAI
+
+    today = utcnow().astimezone(SHANGHAI).date()
+    query = (
+        select(PersonalPlanItem)
+        .join(PersonalPlan)
+        .join(
+            PersonalPlanVersion, PersonalPlanVersion.id == PersonalPlanItem.version_id
+        )
+        .where(
+            PersonalPlan.user_id == user.id,
+            PersonalPlan.status == "active",
+            PersonalPlanVersion.version == PersonalPlan.content_version,
+            PersonalPlanItem.current_date == today,
+            PersonalPlanItem.kind == "train",
+            PersonalPlanItem.completed_run_id.is_(None),
+        )
+    )
+
+    def serialize(item):
+        plan = db.get(PersonalPlan, item.plan_id)
+        return {
+            **item_json(item),
+            "name": plan.name,
+            "plan_id": plan.id,
+            "personal_plan_item_id": item.id,
+            "schedule_version": plan.schedule_version,
+        }
+
+    return page(
+        db,
+        query.order_by(PersonalPlanItem.created_at, PersonalPlanItem.id),
+        serialize,
+        limit,
+        offset,
+    )

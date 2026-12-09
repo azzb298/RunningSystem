@@ -193,6 +193,8 @@ class CampusPlanInput(Schema):
 
 
 class RunStart(Schema):
+    personal_plan_item_id: UUID | None = None
+    personal_schedule_version: int | None = Field(default=None, strict=True, ge=0)
     client_uuid: UUID
     mode: Literal["free", "custom", "campus"]
     started_at: AwareDatetime
@@ -206,10 +208,23 @@ class RunStart(Schema):
     def plan_for_mode(self):
         if (self.mode == "campus") != (self.plan_version_id is not None):
             raise ValueError("校园模式必须且仅能绑定校园计划版本")
-        if (self.mode == "custom") != (self.user_plan_id is not None):
+        if (self.mode == "custom") != (
+            self.user_plan_id is not None
+            or (self.personal_plan_item_id is not None and self.mode == "custom")
+        ):
             raise ValueError("自定模式必须且仅能绑定个人计划")
         if self.mode == "campus" and not self.venue_id:
             raise ValueError("校园模式必须指定场地")
+        if (self.personal_plan_item_id is None) != (
+            self.personal_schedule_version is None
+        ):
+            raise ValueError("日程项与日程版本必须一起提供")
+        if self.personal_plan_item_id is not None and (
+            self.mode == "free"
+            or self.user_plan_id is not None
+            or self.cached_target is not None
+        ):
+            raise ValueError("日程关联仅用于计划跑或校园跑，不接受离线自定目标")
         if self.cached_target is not None and self.mode != "custom":
             raise ValueError("离线自定目标仅适用于自定模式")
         return self

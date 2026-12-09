@@ -156,6 +156,7 @@ class UserPlan(Entity):
 
 
 class RunSession(Entity):
+    personal_result: Mapped[dict | None] = mapped_column(JSONB)
     __tablename__ = "run_sessions"
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     client_uuid: Mapped[UUID] = mapped_column(unique=True)
@@ -469,3 +470,19 @@ class PersonalPlanRequest(Entity):
     body_hash: Mapped[str] = mapped_column(String(64))
     result: Mapped[dict] = mapped_column(JSONB)
     __table_args__ = (UniqueConstraint("user_id", "operation", "request_key"),)
+
+
+class PlanExecution(Entity):
+    __tablename__ = "plan_executions"
+    plan_item_id: Mapped[UUID] = mapped_column(ForeignKey("personal_plan_items.id"))
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("run_sessions.id"))
+    result: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (UniqueConstraint("plan_item_id", "run_id"),)
+
+
+class PlanShiftEvent(Entity):
+    __tablename__ = "plan_shift_events"
+    plan_id: Mapped[UUID] = mapped_column(ForeignKey("personal_plans.id"))
+    business_date: Mapped[date] = mapped_column(Date)
+    result: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (UniqueConstraint("plan_id", "business_date"),)

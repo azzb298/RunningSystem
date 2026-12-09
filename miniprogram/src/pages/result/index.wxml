@@ -13,6 +13,7 @@
     <view class="detail-row"><view class="row"><text class="muted">热量</text><text>{{!run.statistics||run.statistics.calories_kcal===null?'资料不足，无法估算':run.statistics.calories_kcal+' kcal'}}</text></view><view wx:if="{{run.statistics&&run.statistics.calories_kcal!==null}}" class="footnote">根据资料粗略估算</view></view>
   </view>
   <view wx:if="{{run.mode=='campus'}}" class="card"><view class="row"><view class="heading">校园结果</view><text class="pill">{{run.decision.credited?'已计入':'未计入'}}</text></view><view class="subheading">{{run.decision.status||'自由/自定记录'}}</view><view class="muted">{{reasons}}</view><view class="footnote">质量标记：{{quality}}</view></view>
+  <view wx:if="{{personalLabel&&personalLabel!='未关联'}}" class="card"><view class="heading">个人计划：{{personalLabel}}</view><view>{{personalReasons}}</view><view class="footnote">按本次有效运动单独判断，与学校任务结果分别计算。</view></view>
   <view class="section-title">路线与分段</view>
   <view class="card">
     <map wx:if="{{points.length}}" latitude="{{latitude}}" longitude="{{longitude}}" polyline="{{polyline}}" scale="17" include-points="{{points}}"/>
