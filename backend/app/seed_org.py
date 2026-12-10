@@ -36,9 +36,7 @@ def main():
             db.flush()
             db.add(AdminSchool(admin_id=admin.id, school_id=school.id))
     print("Demo school-super account ready: demo-super-a. Existing accounts unchanged.")
-    print(
-        "Password: ignored .local/demo-admin-password (not displayed)."
-    )
+    print("Password: ignored .local/demo-admin-password (not displayed).")
 
 
 if __name__ == "__main__":

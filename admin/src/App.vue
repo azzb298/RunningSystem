@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import ManagementPanel from "./ManagementPanel.vue";
+import MarkPanel from "./MarkPanel.vue";
 import OrganizationPanel from "./OrganizationPanel.vue";
 import { createPublishAttempt } from "./campusPublish";
+import { publishSummary } from "./publishSummary";
 type Catalog = {
   username: string;
   role: string;
@@ -24,13 +27,17 @@ type Venue = {
   opening_hours: unknown;
   notices: Array<{ message: string; ends_at: string }>;
 };
+type TaskScope = { audience: string; course_ids: string[]; starts_on: string; ends_on: string };
+type TaskDraft = { id: string; rules: Record<string, unknown>; scope: TaskScope; expected_version: number; created_at: string };
 type Plan = {
+  school_id: string;
   id: string;
   name: string;
   versions: Array<{
     id: string;
     version: number;
     rules: Record<string, unknown>;
+    scope?: TaskScope;
   }>;
 };
 type Run = {
@@ -83,6 +90,19 @@ const selected = ref<Run | null>(null),
   nextAudit = ref<number | null>(0);
 const publishAttempt = createPublishAttempt();
 const editingVersion = ref(0);
+const taskScope = ref<TaskScope>({ audience: 'school', course_ids: [], starts_on: '', ends_on: '' });
+const taskCourses = ref<Array<{id:string;school_id:string;name:string;class_name:string}>>([]);
+const taskDrafts = ref<TaskDraft[]>([]);
+const draftAttempt = createPublishAttempt();
+async function loadTaskOptions() {
+  let offset:number|null=0; const all:typeof taskCourses.value=[];
+  while(offset!==null){ const r:{items:typeof all;next_offset:number|null}=await api('GET',`/admin/courses?limit=100&offset=${offset}`);all.push(...r.items);offset=r.next_offset; }
+  taskCourses.value=all;
+  const drafts=await api<{items:TaskDraft[]}>('GET',`/admin/campus-plans/${planId.value}/drafts?limit=100`);taskDrafts.value=drafts.items;
+}
+function saveTaskDraft(){void action(async()=>{const body=draftAttempt.request(planId.value,editingVersion.value,JSON.parse(rules.value),taskScope.value);await api('POST',`/admin/campus-plans/${planId.value}/drafts`,body);await loadTaskOptions();notice.value='草稿已保存，尚未发布。';});}
+function useTaskDraft(d:TaskDraft){rules.value=pretty(d.rules);taskScope.value={audience:d.scope.audience,course_ids:[...d.scope.course_ids],starts_on:d.scope.starts_on,ends_on:d.scope.ends_on};editingVersion.value=d.expected_version;publishAttempt.reset();draftAttempt.reset();}
+
 const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 async function api<T>(
   method: string,
@@ -217,6 +237,12 @@ function choosePlan() {
   const p = catalog.value?.plans.find((p) => p.id === planId.value);
   editingVersion.value = p?.versions[0]?.version || 0;
   publishAttempt.reset();
+  draftAttempt.reset();
+  taskScope.value = p?.versions[0]?.scope
+    ? { audience: p.versions[0].scope.audience, course_ids: [...p.versions[0].scope.course_ids], starts_on: p.versions[0].scope.starts_on, ends_on: p.versions[0].scope.ends_on }
+    : { audience: "school", course_ids: [], starts_on: "", ends_on: "" };
+  taskDrafts.value = [];
+  if (planId.value) void action(loadTaskOptions);
   rules.value = pretty(
     p?.versions[0]?.rules || {
       recognized_venue_ids: [],
@@ -258,8 +284,16 @@ function reloadPlan() {
 function publish() {
   void action(async () => {
     const body = JSON.parse(rules.value);
-    if (!confirm("发布新的不可变版本？已经开始的运动保留原快照。")) return;
-    const request = publishAttempt.request(planId.value, editingVersion.value, body);
+    const plan = catalog.value?.plans.find((p) => p.id === planId.value);
+    const summary = publishSummary(
+      plan?.name || "",
+      editingVersion.value,
+      body,
+      taskScope.value,
+      taskCourses.value,
+    );
+    if (!confirm(`${summary}\n\n确认发布不可变新版本？`)) return;
+    const request = publishAttempt.request(planId.value, editingVersion.value, body, taskScope.value);
     await api("POST", `/admin/campus-plans/${planId.value}/versions:publish`, request);
     await load();
     choosePlan();
@@ -292,7 +326,7 @@ async function loadPoints() {
   points.value.push(...r.items);
   nextPoint.value = r.next_offset;
 }
-function viewRun(r: Run) {
+function viewRun(r: { id: string }) {
   void action(async () => {
     selected.value = await api("GET", "/admin/runs/" + r.id);
     reviews.value = await api("GET", `/admin/runs/${r.id}/reviews`);
@@ -483,12 +517,19 @@ if (token.value) void action(load);
             <summary>全部已发布版本</summary>
             <details v-for="v in p.versions" :key="v.id">
               <summary>v{{ v.version }} · {{ v.id }}</summary>
-              <pre>{{ pretty(v.rules) }}</pre>
+              <pre>{{ pretty(v.rules) }}</pre><pre>{{ pretty(v.scope) }}</pre>
             </details>
           </details>
         </section>
         <section v-if="planId">
           <h2>发布新版本</h2>
+          <label>任务范围<select v-model="taskScope.audience" @change="taskScope.course_ids=[]" :disabled="busy"><option value="school">全校</option><option value="courses">本校指定课程</option></select></label>
+          <label v-if="taskScope.audience==='courses'">课程（可多选）<select v-model="taskScope.course_ids" multiple :disabled="busy"><option v-for="c in taskCourses.filter(c=>c.school_id===catalog?.plans.find(p=>p.id===planId)?.school_id)" :value="c.id" :key="c.id">{{c.name}} · {{c.class_name}}</option></select></label>
+          <label>开始日期（北京时间）<input type="date" v-model="taskScope.starts_on" :disabled="busy" /></label><label>结束日期（含当天）<input type="date" v-model="taskScope.ends_on" :disabled="busy" /></label>
+          <p>日期和课程范围随版本发布，已开始的运动保留原快照。</p>
+          <button :disabled="busy" @click="saveTaskDraft">仅保存草稿</button>
+          <details><summary>已保存草稿（最近 100 份）</summary><article v-for="d in taskDrafts" :key="d.id"><p>{{d.created_at}} · 基于 v{{d.expected_version}}</p><button :disabled="busy" @click="useTaskDraft(d)">载入草稿</button></article></details>
+
           <p class="muted">基于版本 v{{ editingVersion }} 编辑。遇到版本冲突，请重新载入最新规则后编辑。</p>
           <button :disabled="busy" @click="reloadPlan">重新载入最新规则</button>
           <p class="muted">
@@ -512,41 +553,10 @@ if (token.value) void action(load);
         </section>
       </div>
       <div v-if="tab === 'runs'" class="grid">
-        <section>
-          <div class="row">
-            <h2>学校记录</h2>
-            <label
-              ><input
-                type="checkbox"
-                v-model="onlyReview"
-                @change="action(() => loadRuns(true))"
-              />仅旧待复核记录</label
-            >
-          </div>
-          <article v-for="r in runs" :key="r.id">
-            <h3>
-              {{
-                r.statistics
-                  ? (r.statistics.effective_distance_m / 1000).toFixed(2)
-                  : "—"
-              }}
-              km · {{ r.mode }}
-            </h3>
-            <p>{{ r.started_at }} · {{ r.state }}</p>
-            <p>{{ r.statistics?.quality_flags.join("、") }}</p>
-            <button @click="viewRun(r)">查看记录详情</button>
-          </article>
-          <p v-if="!runs.length">没有匹配记录</p>
-          <button
-            v-if="nextRun !== null"
-            @click="action(() => loadRuns())"
-            :disabled="busy"
-          >
-            加载更多
-          </button>
-        </section>
+        <ManagementPanel :api="api" :schools="catalog.schools" :plans="catalog.plans" @view="viewRun" />
         <section v-if="selected">
           <h2>记录详情</h2>
+          <MarkPanel :key="selected.id" :api="api" :run-id="selected.id" />
           <p class="mono">{{ selected.id }}</p>
           <details open>
             <summary>统计</summary>
@@ -576,7 +586,7 @@ if (token.value) void action(load);
               继续加载轨迹
             </button>
           </details>
-          <p class="muted">系统独立判定。旧人工改分入口已停用；后续管理标记不改变结算。</p>
+          <p class="muted">系统独立判定。旧人工改分入口已停用；管理标记不改变结算。</p>
         </section>
       </div>
       <section v-if="tab === 'audits'">

@@ -151,3 +151,13 @@ finish 重试不会重复建档或计入；completed 后返回同一规范结果
 管理端已改用新接口，在当前页面中保留失败请求键用于重试；编辑内容改变产生新键，版本冲突后需显式重新载入最新规则。旧 `POST .../versions` 为兼容既有调用保留，不具有新接口的请求幂等保证；后续迁移应单独处理其退役，不能宣称所有发布入口已统一。`release_stage=free_run` 仍关闭学校任务模块，未启用三模式结算。
 
 迁移 `campus_publish` 为旧版本增加可空请求元数据，不重写历史规则。回退会删除新请求元数据和唯一约束、失去此前幂等重放信息；应用应与迁移一起回退，须保留备份。
+
+
+## RAG 前 core 阶段补充（2026-12-10）
+
+- 个人日程：GET /me/personal-plans、GET /me/personal-plans/{id}、POST /me/personal-plans/drafts、POST /me/personal-plans/{id}/versions/{version_id}:confirm、GET /me/personal-plan-items。确认校验内容和日程两个版本；草稿来源 manual_test，未接入 AI。
+- 开跑可附 personal_plan_item_id 与 personal_schedule_version；仅计划跑／校园跑，当天未完成训练项，在线确认。结束响应 extensions 分别返回 school_task、personal_plan、pet_reward；三个结果在同一结算事务保存。
+- 学校草稿：GET/POST /admin/campus-plans/{id}/drafts；发布使用 /versions:publish。scope 包含 audience（school/courses）、course_ids、starts_on、ends_on，日期按北京时间含首尾。core 不接受无范围发布，旧 /versions 写入口返回 410。
+- 管理标记：GET/POST /admin/runs/{id}/marks。写入 value（valid/invalid）、reason、expected_version、UUID request_key；冲突 409，历史只追加，不改变系统结算。旧 reviews 写入口保持 410。
+- 管理查询：/admin/runs、/admin/overview、/admin/students、/admin/students/{id} 使用相同授权筛选；学校、课程、班级、任务、学生、日期、系统有效性和管理标记可筛选。统计与标记分别列示。/admin/courses/{id}/invitations 只返回授权范围的状态，不返回令牌或哈希。
+- 新增迁移 personal_plans → plan_settlement → task_management；已发布版本及管理历史由数据库触发器保护。具体请求字段见同步导出的 openapi.json。

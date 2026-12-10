@@ -135,6 +135,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(catalog.router)
     app.include_router(campus_publish.router)
+    from app import campus_drafts, management_queries, marks
+
+    app.include_router(campus_drafts.router)
+    app.include_router(marks.router)
+    app.include_router(management_queries.router)
     app.include_router(runs.router)
     app.include_router(assistant.router)
     app.include_router(management.router)

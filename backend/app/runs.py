@@ -212,6 +212,17 @@ def start_run(
             raise ApiError(409, "PLAN_VERSION_STALE", "请使用最新发布的计划版本开跑")
         if str(payload.venue_id) not in version.rules["recognized_venue_ids"]:
             raise ApiError(409, "VENUE_NOT_RECOGNIZED", "当前计划不认可所选场地")
+        from app.campus_scope import eligible
+
+        if not eligible(
+            db,
+            user,
+            version,
+            payload.started_at.astimezone(SHANGHAI).date(),
+            at=payload.started_at,
+        ):
+            raise ApiError(403, "TASK_SCOPE_DENIED", "不在任务课程范围或有效日期内")
+        snapshot["task_scope"] = copy.deepcopy(version.scope)
         snapshot["rules"] = copy.deepcopy(version.rules)
     elif payload.mode == "custom" and payload.user_plan_id is not None:
         plan = missing(

@@ -15,7 +15,7 @@
 
 验证：后端119项通过（真实PostgreSQL）；小程序72项测试及构建通过；管理端3项测试及构建通过。新增页面仍需真实微信视觉与交互验收。依据chunk-tasks-dev-c02-01、chunk-architecture-4-4-01、chunk-prototype-s08-01。
 
-C01剩余范围、C03及D阶段正在接续，不能据本节宣称全部完成。
+上段为 C02 当时的阶段记录；本轮最终状态见末尾验收记录。
 
 
 ## DEV-C03 / DEV-D01 / DEV-D02 — 本地实现
@@ -27,3 +27,18 @@ C01剩余范围、C03及D阶段正在接续，不能据本节宣称全部完成�
 新增 `RELEASE_STAGE=core`：三种模式、个人日程和学校任务开放，模型助手／跑签／分析任务关闭。默认仍为 free_run。手动测试草案没有宣称 AI 已接入。
 
 独立验证：后端含真实 PostgreSQL 并发、事务回滚、补传和顺延测试；小程序关联字段回归与构建通过。真机、长期守护进程和正式学校规则尚未验收。
+
+
+## 2026-12-10：RAG 前代码验收
+
+DEV-C01～C03、DEV-D01～D04 的本轮本机代码验证完成，停在 DEV-E01 开始前。C01 提供草稿、不可变发布版本、全校／本校课程范围和北京时间期限；开始运动时核验最新版本与范围并固定快照。D03 管理标记独立保留全部历史，版本冲突检查、同键重试、权限与并发保护不改变运动、学校计入、个人计划或宠物。D04 的授权筛选、学生列表／详情、统计和邀请状态已接入管理端；系统结果和管理标记分别统计。
+
+最终独立验证：后端 147 项真实 PostgreSQL 测试通过；小程序 73 项测试及构建通过；管理端 3 项测试及构建通过。额外验证了真实 Vue 响应式对象的范围复制和发布摘要函数。数据库测试包含草稿幂等、课程范围、日期边界、旧快照、跨权限、并发标记、不可变历史、已产生的学校计入／个人执行／宠物奖励在反向标记后保持不变。
+
+开发来源：早期主功能集成为 Codex 草稿（见本文件历史记录），不能算作 DeepSeek 原始交付。当前任务 f1f430d8948b45ea860197c386ad6dae 中，DeepSeek 提供 task_scope_schemas.py，并修复 App.vue 的响应式范围复制、发布摘要及 management_queries.py 任务范围共用逻辑；新交付五个专项测试文件。后续业务修改均由 DeepSeek 执行。Codex 负责架构、派单、完整差异审查、独立复测和验收；按用户针对阻塞的授权修复了 MCP-DS 工具，修改前已备份。
+
+新增专项测试：test_management_marks.py、test_task_scope.py、test_task_audience.py、test_management_queries.py、test_mark_settlement.py。MCP-DS 独立白名单检查只含 37 项离线测试，不替代上述真实数据库与前端验证。
+
+运行阶段：默认 free_run 保持不变；RELEASE_STAGE=core 开放本轮日程和学校任务，模型助手、跑签和分析 worker 关闭。日终顺延用 python -m app.plan_shift --once，常驻模式每 60 秒扫描。正式微信界面／定位、长期守护进程、真实学校身份与正式规则仍需对应环境验收；本轮未发布微信、未上线生产、未接入 RAG。
+
+依据：chunk-tasks-dev-c01-01、chunk-tasks-dev-c02-01、chunk-tasks-dev-c03-01、chunk-tasks-dev-d01-01、chunk-tasks-dev-d02-01、chunk-tasks-dev-d03-01、chunk-tasks-dev-d04-01、chunk-prototype-a01-01、chunk-prototype-a02-01、chunk-prototype-a03-01、chunk-prototype-a04-01、chunk-prototype-s08-01、chunk-architecture-4-4-01、chunk-architecture-5-3-01、chunk-architecture-6-01。

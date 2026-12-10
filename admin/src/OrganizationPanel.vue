@@ -4,6 +4,7 @@ type Http = <T>(method: string, path: string, data?: unknown) => Promise<T>;
 type Course = { id: string; school_id: string; name: string; class_name: string };
 const props = defineProps<{ api: Http; role: string; schools: Array<{ id: string; name: string }> }>();
 const courses = ref<Course[]>([]), teachers = ref<Array<{ id: string; username: string; role: string }>>([]);
+const statuses = ref<Array<{id:string;status:string;expires_at:string;student_id:string|null}>>([]), statusCourse=ref('');
 const busy = ref(false), error = ref(''), invitation = ref(''), expires = ref('');
 const school = ref(props.schools[0]?.id || ''), teacher = ref(''), name = ref(''), className = ref('');
 const username = ref(''), password = ref(''), accountRole = ref('teacher');
@@ -36,6 +37,8 @@ function invite(id: string) { void work(async () => {
   const r = await props.api<{ invitation_token: string; expires_at: string }>('POST', `/admin/courses/${id}/invitations`);
   invitation.value = r.invitation_token; expires.value = r.expires_at;
 }); }
+async function showStatus(id:string){statusCourse.value=id;statuses.value=[];let offset:number|null=0;while(offset!==null){const r:{items:typeof statuses.value;next_offset:number|null}=await props.api('GET',`/admin/courses/${id}/invitations?limit=100&offset=${offset}`);statuses.value.push(...r.items);offset=r.next_offset;}}
+function copyInvite(){void work(async()=>{await navigator.clipboard.writeText(invitation.value);});}
 onMounted(() => void work(load));
 </script>
 <template>
@@ -61,8 +64,9 @@ onMounted(() => void work(load));
       </form>
     </template>
     <h3>授权课程</h3>
-    <article v-for="c in courses" :key="c.id"><strong>{{ c.name }} · {{ c.class_name }}</strong><button :disabled="busy" @click="invite(c.id)">生成单人邀请</button></article>
+    <article v-for="c in courses" :key="c.id"><strong>{{ c.name }} · {{ c.class_name }}</strong><button :disabled="busy" @click="invite(c.id)">生成单人邀请</button><button :disabled="busy" @click="work(()=>showStatus(c.id))">查看邀请状态</button></article>
     <p v-if="!courses.length">暂无授权课程</p>
-    <div v-if="invitation"><p>请将邀请交给对应学生，在“我的 → 学校与可选资料”中加入。每份邀请仅供一名学生使用，7 天内有效。</p><code style="overflow-wrap:anywhere">{{ invitation }}</code><p>到期时间：{{ expires }}</p></div>
+    <div v-if="statusCourse"><h3>邀请状态</h3><p v-if="!busy&&!error&&!statuses.length">暂无邀请</p><article v-for="s in statuses" :key="s.id"><p>{{s.status==='accepted'?'已接受':s.status==='expired'?'已过期':'待接受'}} · 到期 {{s.expires_at}}</p><p v-if="s.student_id">学生编号：{{s.student_id}}</p></article></div>
+    <div v-if="invitation"><button @click="copyInvite">复制邀请</button><p>请将邀请交给对应学生，在“我的 → 学校与可选资料”中加入。每份邀请仅供一名学生使用，7 天内有效。</p><code style="overflow-wrap:anywhere">{{ invitation }}</code><p>到期时间：{{ expires }}</p></div>
   </section>
 </template>

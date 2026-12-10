@@ -134,6 +134,7 @@ class CampusPlan(Entity):
 
 
 class CampusPlanVersion(Entity):
+    scope: Mapped[dict | None] = mapped_column(JSONB)
     __tablename__ = "campus_plan_versions"
     plan_id: Mapped[UUID] = mapped_column(ForeignKey("campus_plans.id"))
     version: Mapped[int] = mapped_column(Integer)
@@ -486,3 +487,29 @@ class PlanShiftEvent(Entity):
     business_date: Mapped[date] = mapped_column(Date)
     result: Mapped[dict] = mapped_column(JSONB)
     __table_args__ = (UniqueConstraint("plan_id", "business_date"),)
+
+
+class CampusTaskDraft(Entity):
+    __tablename__ = "campus_task_drafts"
+    plan_id: Mapped[UUID] = mapped_column(ForeignKey("campus_plans.id"))
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("admin_accounts.id"))
+    request_key: Mapped[UUID]
+    request_hash: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (UniqueConstraint("plan_id", "request_key"),)
+
+
+class ManagementMark(Entity):
+    __tablename__ = "management_marks"
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("run_sessions.id"))
+    admin_id: Mapped[UUID] = mapped_column(ForeignKey("admin_accounts.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    value: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str] = mapped_column(String(500))
+    request_key: Mapped[UUID]
+    request_hash: Mapped[str] = mapped_column(String(64))
+    __table_args__ = (
+        UniqueConstraint("session_id", "version"),
+        UniqueConstraint("session_id", "request_key"),
+        CheckConstraint("value IN ('valid','invalid')"),
+    )

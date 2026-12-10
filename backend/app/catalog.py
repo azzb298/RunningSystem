@@ -2,7 +2,7 @@ import copy
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from sqlalchemy import func, select
 
 from app.auth import DB, Manager, Student, school_scope
@@ -68,6 +68,7 @@ def version_json(version):
         "plan_id": version.plan_id,
         "version": version.version,
         "rules": version.rules,
+        "scope": version.scope,
         "published_at": version.created_at,
     }
 
@@ -315,7 +316,13 @@ def create_campus_plan(payload: CampusPlanInput, db: DB, admin: Manager):
 
 
 @router.post("/admin/campus-plans/{plan_id}/versions", status_code=201)
-def publish_version(plan_id: UUID, payload: Rules, db: DB, admin: Manager):
+def publish_version(
+    plan_id: UUID, payload: Rules, request: Request, db: DB, admin: Manager
+):
+    if request.app.state.settings.release_stage == "core":
+        raise ApiError(
+            410, "PUBLISH_ENDPOINT_RETIRED", "请使用带版本和幂等键的发布接口"
+        )
     plan = missing(
         db.scalar(select(CampusPlan).where(CampusPlan.id == plan_id).with_for_update())
     )
@@ -348,29 +355,37 @@ def publish_version(plan_id: UUID, payload: Rules, db: DB, admin: Manager):
 
 @router.get("/campus-plans")
 def campus_plans(db: DB, user: Student, limit: Limit = 50, offset: Offset = 0):
-    def serialize(plan):
+    from app.calculation import SHANGHAI
+    from app.campus_scope import eligible
+
+    now = utcnow()
+    items = []
+    for plan in db.scalars(
+        select(CampusPlan)
+        .where(CampusPlan.school_id == user.school_id, CampusPlan.active.is_(True))
+        .order_by(CampusPlan.created_at, CampusPlan.id)
+    ):
         version = db.scalar(
             select(CampusPlanVersion)
             .where(CampusPlanVersion.plan_id == plan.id)
             .order_by(CampusPlanVersion.version.desc())
             .limit(1)
         )
-        return {
-            "id": plan.id,
-            "name": plan.name,
-            "school_id": plan.school_id,
-            "latest_version": version_json(version) if version else None,
-        }
-
-    return page(
-        db,
-        select(CampusPlan)
-        .where(CampusPlan.school_id == user.school_id, CampusPlan.active.is_(True))
-        .order_by(CampusPlan.created_at, CampusPlan.id),
-        serialize,
-        limit,
-        offset,
-    )
+        if version and eligible(
+            db, user, version, now.astimezone(SHANGHAI).date(), at=now
+        ):
+            items.append(
+                {
+                    "id": plan.id,
+                    "name": plan.name,
+                    "school_id": plan.school_id,
+                    "latest_version": version_json(version),
+                }
+            )
+    return {
+        "items": items[offset : offset + limit],
+        "next_offset": offset + limit if len(items) > offset + limit else None,
+    }
 
 
 @router.get("/me/task-progress")
@@ -397,12 +412,18 @@ def task_progress(db: DB, user: Student):
             .order_by(CampusPlanVersion.version.desc())
             .limit(1)
         )
-        if version is None:
+        from app.calculation import SHANGHAI
+        from app.campus_scope import eligible
+
+        if version is None or not eligible(
+            db, user, version, utcnow().astimezone(SHANGHAI).date(), check_dates=False
+        ):
             continue
         count, distance = totals.get(plan.id, (0, 0.0))
         items.append(
             {
                 "plan_id": plan.id,
+                "scope": version.scope,
                 "plan_version_id": version.id,
                 "credited_runs": count,
                 "credited_distance_m": distance,

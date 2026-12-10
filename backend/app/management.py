@@ -4,10 +4,11 @@ from uuid import UUID
 from fastapi import APIRouter
 from sqlalchemy import select
 
-from app.auth import DB, Manager, Staff, Student, school_scope
+from app.auth import DB, Manager, Staff, Student
 from app.calculation import SHANGHAI
 from app.catalog import Limit, Offset, missing, page, venue_json, version_json
 from app.errors import ApiError
+from app.management_queries import FilterInput, list_runs
 from app.models import (
     AdminAudit,
     AdminSchool,
@@ -21,7 +22,7 @@ from app.models import (
     utcnow,
 )
 from app.record_policy import is_effective
-from app.runs import admin_run, point_json, run_json
+from app.runs import admin_run, point_json
 from app.schemas import Schema
 
 router = APIRouter(prefix="/api/v1")
@@ -161,29 +162,8 @@ def catalog(db: DB, admin: Staff):
 
 
 @router.get("/admin/runs")
-def run_list(
-    db: DB,
-    admin: Staff,
-    school_id: UUID | None = None,
-    needs_review: bool = False,
-    limit: Limit = 50,
-    offset: Offset = 0,
-):
-    from app.organization import scoped_runs
-
-    query = scoped_runs(db, admin)
-    if school_id:
-        school_scope(db, admin, school_id)
-        query = query.where(RunSession.school_id == school_id)
-    if needs_review:
-        query = query.where(RunSession.decision["status"].astext == "pending_review")
-    return page(
-        db,
-        query.order_by(RunSession.started_at.desc(), RunSession.id),
-        run_json,
-        limit,
-        offset,
-    )
+def run_list(db: DB, admin: Staff, filters: FilterInput):
+    return list_runs(db, admin, filters)
 
 
 @router.get("/admin/runs/{run_id}/points")
@@ -244,5 +224,5 @@ def review(run_id: UUID, payload: ReviewInput, db: DB, admin: Staff):
     raise ApiError(
         410,
         "REVIEW_RETIRED",
-        "人工改分接口已停用；旧审计保留。管理标记将在后续阶段独立接入，不改变系统结算。",
+        "人工改分接口已停用；旧审计保留。请使用独立管理标记，不改变系统结算。",
     )
