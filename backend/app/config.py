@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +29,13 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=15, gt=0, le=30)
     llm_daily_calls: int = Field(default=20, ge=0, le=1000)
     llm_daily_tokens: int = Field(default=30000, ge=0, le=1000000)
+    embedding_provider: Literal["disabled", "openai-compatible"] = "disabled"
+    embedding_api_base: str = ""
+    embedding_api_key: SecretStr = SecretStr("")
+    embedding_model: str = ""
+    embedding_revision: str = ""
+    embedding_dimensions: int | None = Field(default=None, ge=1, le=2000)
+    embedding_timeout_seconds: float = Field(default=15, gt=0, le=30)
     database_url: str = ""
     token_signing_key: str = ""
     wechat_app_id: str = ""
@@ -59,4 +67,38 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production requires an HTTPS model endpoint and credentials"
                 )
+        return self
+
+    @model_validator(mode="after")
+    def embedding_requirements(self) -> "Settings":
+        if self.embedding_provider == "disabled":
+            return self
+        if not self.embedding_api_base:
+            raise ValueError("Embedding provider requires an API base")
+        if not self.embedding_api_key.get_secret_value():
+            raise ValueError("Embedding provider requires an API key")
+        if not self.embedding_model.strip():
+            raise ValueError("Embedding provider requires a model")
+        if not self.embedding_revision.strip():
+            raise ValueError("Embedding provider requires a revision")
+        if self.embedding_dimensions is None:
+            raise ValueError("Embedding provider requires explicit dimensions")
+        base = self.embedding_api_base
+        try:
+            parts = urlsplit(base)
+        except ValueError:
+            raise ValueError(
+                "Embedding API base must be an absolute HTTPS URL"
+            ) from None
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.username is not None
+            or parts.password is not None
+            or parts.query
+            or parts.fragment
+            or "?" in base
+            or "#" in base
+        ):
+            raise ValueError("Embedding API base must be an absolute HTTPS URL")
         return self
