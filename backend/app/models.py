@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -20,6 +21,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from .vector_type import Vector
 
 
 def utcnow():
@@ -582,3 +585,65 @@ class KnowledgeChunk(Entity):
     start_offset: Mapped[int] = mapped_column(Integer)
     end_offset: Mapped[int] = mapped_column(Integer)
     body: Mapped[str] = mapped_column(Text)
+
+
+class EmbeddingProfile(Entity):
+    """One embedding model revision and its fixed vector dimensions."""
+
+    __tablename__ = "embedding_profiles"
+    __table_args__ = (
+        UniqueConstraint(
+            "model", "revision", name="uq_embedding_profiles_model_revision"
+        ),
+        UniqueConstraint(
+            "id", "dimensions", name="uq_embedding_profiles_id_dimensions"
+        ),
+        CheckConstraint(
+            "char_length(model) BETWEEN 1 AND 100",
+            name="ck_embedding_profiles_model_length",
+        ),
+        CheckConstraint(
+            "char_length(revision) BETWEEN 1 AND 100",
+            name="ck_embedding_profiles_revision_length",
+        ),
+        CheckConstraint(
+            "dimensions BETWEEN 1 AND 2000",
+            name="ck_embedding_profiles_dimensions",
+        ),
+    )
+
+    model: Mapped[str] = mapped_column(String(100))
+    revision: Mapped[str] = mapped_column(String(100))
+    dimensions: Mapped[int] = mapped_column(Integer)
+
+
+class KnowledgeEmbedding(Entity):
+    """Vector for one knowledge chunk under one embedding profile."""
+
+    __tablename__ = "knowledge_embeddings"
+    __table_args__ = (
+        UniqueConstraint(
+            "chunk_id", "profile_id", name="uq_knowledge_embeddings_chunk_profile"
+        ),
+        ForeignKeyConstraint(
+            ["profile_id", "dimensions"],
+            ["embedding_profiles.id", "embedding_profiles.dimensions"],
+            name="fk_knowledge_embeddings_profile_dimensions",
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "dimensions BETWEEN 1 AND 2000",
+            name="ck_knowledge_embeddings_dimensions",
+        ),
+        CheckConstraint(
+            "public.vector_dims(embedding) = dimensions",
+            name="ck_knowledge_embeddings_vector_dims",
+        ),
+    )
+
+    chunk_id: Mapped[UUID] = mapped_column(
+        ForeignKey("knowledge_chunks.id", ondelete="CASCADE"), index=True
+    )
+    profile_id: Mapped[UUID] = mapped_column(index=True)
+    dimensions: Mapped[int] = mapped_column(Integer)
+    embedding: Mapped[list[float]] = mapped_column(Vector)
