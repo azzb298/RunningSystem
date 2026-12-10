@@ -146,3 +146,40 @@ Docker 用户可使用 `infra/compose.yaml` 替代本地实例，详见[环境�
 补齐 M0 所需信息见[平台准备](docs/platform-readiness.md)和[真机检测步骤](docs/evidence/device-capability.md)。原始报告保留为 V1.0 规划快照，开发进度以 TASKS.md 为准。
 
 运行说明基于2026年11月27日记录；需求文档更新于2026年11月29日。
+
+## DEV-E01 知识 CLI 与固定查询集评估
+
+以下为 E01 单次追加的使用与边界说明，历史章节保持原状。
+
+**配置变量（全部由服务端读取，密钥不上前端、不打印）**
+
+- `EMBEDDING_PROVIDER`：默认 `disabled`。启用时设为 `openai-compatible`，此时必须同时给出 `EMBEDDING_API_BASE`、`EMBEDDING_API_KEY`、`EMBEDDING_MODEL`、`EMBEDDING_REVISION`、`EMBEDDING_DIMENSIONS`（可选 `EMBEDDING_TIMEOUT_SECONDS`）。
+- `DATABASE_URL`：本机 `.env` 已生成，勿提交。
+- `disabled` 时 `index`/`query`/`evaluate` 会在连接数据库、访问模型之前以非零退出码明确报错，不发起网络请求。
+
+**命令（在 `backend/` 下）**
+
+```bash
+uv run --frozen python -m app.knowledge_cli import FILE        # 录入并分块（草稿）
+uv run --frozen python -m app.knowledge_cli index DOCUMENT_UUID # 真实嵌入适配器 + pgvector 索引
+uv run --frozen python -m app.knowledge_cli publish DOCUMENT_UUID
+uv run --frozen python -m app.knowledge_cli query "QUERY" --top-k 5 --min-score 0.35
+uv run --frozen python -m app.knowledge_cli evaluate tests/fixtures/rag_evaluation.json --top-k 5 --min-score 0.35
+```
+
+- `query` 与 `evaluate` 必须显式给出 `--min-score`（0..1 有限数）；`query` 还需 `--top-k`，`evaluate` 的 `--top-k` 可省略（默认 5）；取值为 1..20。参数、UUID 或输入 JSON 错误时非零退出且不连接模型。
+- 成功结果只在事务提交后写到 stdout（JSON）；任何失败非零、stdout 为空，错误信息不含密钥、连接串或供应商原文。
+- 只检索已发布知识；草稿可索引但不会被检索命中；引用包含 `source_key`、`version`、`start_offset`/`end_offset` 与原文片段。
+- CLI 不自动创建/发布知识，不抓取远程 URL，不执行知识正文里的任何内容。
+
+**固定查询集与评估**
+
+- `rag_evaluation.load_cases` 接受 JSON 文件或已解析 payload；每个 case 有唯一 `case_id`、`query` 与 `expected` 列表，`expected` 用 `source_key`/`version`/`start_offset` 定位原文块（不使用随机 UUID）。最多 100 个 case、每 case 最多 20 条期望，文件大小与各字段均有上限；文件只按数据解析，不 eval/exec。
+- 报告字段：`total_cases`、`passed_cases`、`expected_citations`、`matched_citations`、`recall_at_k`、`empty_cases`、`correct_empty_cases`，以及逐 case 的 `expected`/`retrieved`/`missing`/`unexpected`/`passed`。空期望只有真正空结果才通过。
+- 评估完全只读：不导入、不索引、不发布，不调用 LLM 或管理动作。
+
+**边界与未完成项**
+
+- 仓库中的 `backend/tests/fixtures/rag_evaluation.json` 标记 `purpose=synthetic_pipeline_test_only`，用显式合成测试资料与测试嵌入 double 验证“接线是否正确”。它不是语义效果评估，也不是正式知识审核；本轮不宣称任何“正式 RAG 效果达标”结论，正式资料、真实模型与效果阈值尚待确定。
+- pgvector 由运维预先安装到 `public` schema，再执行 `alembic upgrade head`（`CREATE EXTENSION` 需要合适权限）。本机测试库已验证官方 v1.0.0；新环境可按官方源码以本项目 `PG_CONFIG` 编译。本轮未验证 Docker 路径。
+- 不包含 E02 的生成计划、学生 HTTP 接口或前端；开发需求 `kb/chunks.jsonl` 未被导入为跑步知识。

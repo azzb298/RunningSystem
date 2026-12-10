@@ -1,0 +1,41 @@
+{
+  "purpose": "synthetic_pipeline_test_only",
+  "cases": [
+    {
+      "case_id": "alpha-topic",
+      "query": "SYNTHETIC ALPHA TOPIC QUERY",
+      "note": "Pipeline wiring check only; not a semantic quality judgement.",
+      "expected": [
+        {
+          "source_key": "fixture-alpha",
+          "version": "test-v1",
+          "start_offset": 0
+        }
+      ]
+    },
+    {
+      "case_id": "beta-topic",
+      "query": "SYNTHETIC BETA TOPIC QUERY",
+      "note": "Pipeline wiring check only; not a semantic quality judgement.",
+      "expected": [
+        {
+          "source_key": "fixture-beta",
+          "version": "test-v1",
+          "start_offset": 0
+        }
+      ]
+    },
+    {
+      "case_id": "unrelated-topic",
+      "query": "SYNTHETIC UNRELATED TOPIC QUERY",
+      "note": "No published synthetic knowledge is relevant to this query.",
+      "expected": []
+    },
+    {
+      "case_id": "draft-only-topic",
+      "query": "SYNTHETIC DRAFT TOPIC QUERY",
+      "note": "Matches a draft document only; drafts must never be retrieved.",
+      "expected": []
+    }
+  ]
+}
