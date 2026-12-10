@@ -513,3 +513,72 @@ class ManagementMark(Entity):
         UniqueConstraint("session_id", "request_key"),
         CheckConstraint("value IN ('valid','invalid')"),
     )
+
+
+class KnowledgeDocument(Entity):
+    """Immutable knowledge source version. No vector columns (separate task)."""
+
+    __tablename__ = "knowledge_documents"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_key", "version", name="uq_knowledge_documents_source_version"
+        ),
+        CheckConstraint(
+            "char_length(source_key) BETWEEN 1 AND 100",
+            name="ck_knowledge_documents_source_key_length",
+        ),
+        CheckConstraint(
+            "char_length(version) BETWEEN 1 AND 50",
+            name="ck_knowledge_documents_version_length",
+        ),
+        CheckConstraint(
+            "source_url IS NULL OR source_url ~ '^https?://[^[:space:]]+$'",
+            name="ck_knowledge_documents_source_url_scheme",
+        ),
+        CheckConstraint(
+            "btrim(body) <> ''",
+            name="ck_knowledge_documents_body_not_blank",
+        ),
+        CheckConstraint("chunk_count > 0", name="ck_knowledge_documents_chunk_count"),
+        CheckConstraint(
+            "chunk_size BETWEEN 100 AND 4000",
+            name="ck_knowledge_documents_chunk_size",
+        ),
+    )
+
+    source_key: Mapped[str] = mapped_column(String(100))
+    version: Mapped[str] = mapped_column(String(50))
+    title: Mapped[str] = mapped_column(String(200))
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    body: Mapped[str] = mapped_column(Text)
+    body_sha256: Mapped[str] = mapped_column(String(64))
+    chunk_size: Mapped[int] = mapped_column(Integer, default=800)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=1)
+    chunk_fingerprint: Mapped[str] = mapped_column(String(64))
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class KnowledgeChunk(Entity):
+    """Exact, offset-addressable slice of a KnowledgeDocument body."""
+
+    __tablename__ = "knowledge_chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "ordinal", name="uq_knowledge_chunks_document_ordinal"
+        ),
+        CheckConstraint("ordinal >= 0", name="ck_knowledge_chunks_ordinal"),
+        CheckConstraint(
+            "start_offset >= 0 AND end_offset > start_offset",
+            name="ck_knowledge_chunks_offsets",
+        ),
+    )
+
+    document_id: Mapped[UUID] = mapped_column(
+        ForeignKey("knowledge_documents.id", ondelete="CASCADE"), index=True
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    start_offset: Mapped[int] = mapped_column(Integer)
+    end_offset: Mapped[int] = mapped_column(Integer)
+    body: Mapped[str] = mapped_column(Text)
