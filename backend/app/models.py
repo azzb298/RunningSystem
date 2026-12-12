@@ -492,6 +492,80 @@ class PlanShiftEvent(Entity):
     __table_args__ = (UniqueConstraint("plan_id", "business_date"),)
 
 
+class PlanGenerationJob(Entity):
+    """Persistent plan generation/adjustment job (DEV-E02).
+
+    Dedicated table: legacy ``analysis_jobs.session_id`` and
+    ``model_usage.advice_id`` foreign keys stay untouched. Usage reservation is
+    kept on the job row and summed with legacy reservations under the owner
+    lock.
+    """
+
+    __tablename__ = "plan_generation_jobs"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    plan_id: Mapped[UUID | None] = mapped_column(ForeignKey("personal_plans.id"))
+    kind: Mapped[str] = mapped_column(String(20))
+    state: Mapped[str] = mapped_column(String(20), default="pending")
+    decision: Mapped[str] = mapped_column(String(20), default="pending")
+    request_key: Mapped[UUID] = mapped_column()
+    request_hash: Mapped[str] = mapped_column(String(64))
+    plan_name: Mapped[str] = mapped_column(String(100))
+    plan_goal: Mapped[str] = mapped_column(String(500))
+    constraints: Mapped[dict] = mapped_column(JSONB)
+    base_content_version: Mapped[int] = mapped_column(Integer, default=0)
+    base_schedule_version: Mapped[int] = mapped_column(Integer, default=0)
+    expected_content_version: Mapped[int] = mapped_column(Integer, default=0)
+    expected_schedule_version: Mapped[int] = mapped_column(Integer, default=0)
+    feedback_run_id: Mapped[UUID | None] = mapped_column(ForeignKey("run_sessions.id"))
+    feedback_source: Mapped[dict | None] = mapped_column(JSONB)
+    history_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    context_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    knowledge_sources: Mapped[list | None] = mapped_column(JSONB)
+    citations: Mapped[list | None] = mapped_column(JSONB)
+    missing_evidence: Mapped[bool] = mapped_column(Boolean, default=False)
+    evidence_notice: Mapped[str | None] = mapped_column(String(500))
+    retrieval_detail: Mapped[str | None] = mapped_column(String(100))
+    draft_version_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("personal_plan_versions.id")
+    )
+    result: Mapped[dict | None] = mapped_column(JSONB)
+    reason: Mapped[str | None] = mapped_column(String(500))
+    before: Mapped[dict | None] = mapped_column(JSONB)
+    after: Mapped[dict | None] = mapped_column(JSONB)
+    model: Mapped[str | None] = mapped_column(String(100))
+    prompt_version: Mapped[str | None] = mapped_column(String(100))
+    provider: Mapped[str | None] = mapped_column(String(30))
+    failure_code: Mapped[str | None] = mapped_column(String(100))
+    failure_message: Mapped[str | None] = mapped_column(String(200))
+    business_date: Mapped[date] = mapped_column(Date)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    reserved_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    reserved_calls: Mapped[int] = mapped_column(Integer, default=1)
+    known_usage: Mapped[dict | None] = mapped_column(JSONB)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    worker_token: Mapped[str | None] = mapped_column(String(64))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "kind", "plan_id", "request_key",
+            name="uq_plan_generation_request",
+        ),
+        CheckConstraint(
+            "state IN ('pending','processing','ready','failed','accepted',"
+            "'rejected','canceled','interrupted')"
+        ),
+        CheckConstraint("decision IN ('pending','accepted','rejected')"),
+        CheckConstraint("kind IN ('generate','adjust')"),
+        CheckConstraint("reserved_tokens >= 0"),
+        Index("ix_plan_generation_state", "state", "created_at"),
+    )
+
+
 class CampusTaskDraft(Entity):
     __tablename__ = "campus_task_drafts"
     plan_id: Mapped[UUID] = mapped_column(ForeignKey("campus_plans.id"))

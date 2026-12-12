@@ -5,7 +5,7 @@ import json
 from datetime import date, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import func, select
 
@@ -111,6 +111,9 @@ def plan_json(db, plan):
             .order_by(PersonalPlanVersion.version.desc())
         )
     )
+    # Local import avoids a module cycle with plan_generation.
+    from app.plan_generation import pending_jobs_for_plan, suggestions_for_plan
+
     return {
         "id": plan.id,
         "name": plan.name,
@@ -120,6 +123,8 @@ def plan_json(db, plan):
         "delay_days": plan.delay_days,
         "items": [item_json(i) for i in current_items(db, plan)],
         "versions": [version_json(v) for v in versions],
+        "suggestions": suggestions_for_plan(db, plan),
+        "job_ids": [str(job.id) for job in pending_jobs_for_plan(db, plan)],
     }
 
 
@@ -193,7 +198,12 @@ def draft(payload: PlanDraftInput, db: DB, user: Student):
 
 @router.post("/me/personal-plans/{plan_id}/versions/{version_id}:confirm")
 def confirm(
-    plan_id: UUID, version_id: UUID, payload: PlanConfirmInput, db: DB, user: Student
+    plan_id: UUID,
+    version_id: UUID,
+    payload: PlanConfirmInput,
+    request: Request,
+    db: DB,
+    user: Student,
 ):
     lock_owner(db, user)
     plan = owned(db, user, plan_id, lock=True)
@@ -212,6 +222,29 @@ def confirm(
     expect_versions(
         plan, payload.expected_content_version, payload.expected_schedule_version
     )
+    if version.source == "ai_generated":
+        # Generated drafts go through the job-aware service so a rejected /
+        # failed / not-ready suggestion cannot be confirmed manually.
+        from app.capabilities import capabilities
+        from app.plan_generation import confirm_generated_draft
+
+        # Generated drafts stay behind the plan-generation capability; the
+        # manual branch below is unaffected when the feature is off.
+        if not capabilities(request.app.state.settings)["features"].get(
+            "plan_generation"
+        ):
+            raise ApiError(409, "MODULE_NOT_ENABLED", "计划生成尚未开放")
+        confirm_generated_draft(
+            db,
+            user,
+            plan,
+            version,
+            content=payload.expected_content_version,
+            schedule=payload.expected_schedule_version,
+        )
+        result = plan_json(db, plan)
+        request_record(db, user, operation, payload, result)
+        return result
     if plan.status == "archived" or version.confirmed_at is not None:
         raise ApiError(409, "DRAFT_UNAVAILABLE", "该草稿已确认或计划已停用")
     if (version.based_content_version, version.based_schedule_version) != (

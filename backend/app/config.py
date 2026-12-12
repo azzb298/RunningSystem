@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=15, gt=0, le=30)
     llm_daily_calls: int = Field(default=20, ge=0, le=1000)
     llm_daily_tokens: int = Field(default=30000, ge=0, le=1000000)
+    plan_generation_enabled: bool = False
+    plan_generation_lease_seconds: int = Field(default=300, ge=30, le=1800)
+    plan_rag_top_k: int = Field(default=5, ge=1, le=20)
+    plan_rag_min_score: float | None = Field(default=None, ge=0, le=1)
     embedding_provider: Literal["disabled", "openai-compatible"] = "disabled"
     embedding_api_base: str = ""
     embedding_api_key: SecretStr = SecretStr("")

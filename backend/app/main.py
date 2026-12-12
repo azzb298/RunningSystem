@@ -24,6 +24,16 @@ from app.config import Settings
 from app.errors import ApiError
 
 
+def core_run_feedback_enabled(config) -> bool:
+    """Effective ``run_feedback`` capability (core stage only, no legacy)."""
+
+    from app.capabilities import capabilities
+
+    if config.release_stage != "core":
+        return False
+    return bool(capabilities(config)["features"].get("run_feedback"))
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
     app = FastAPI(title="跨校园跑步智能助手", version="0.2.0")
@@ -57,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/me/plans",
                     "/me/personal-plans",
                     "/me/personal-plan-items",
+                    "/me/assistant-jobs",
+                    "/me/plan-adjustments",
                     "/campus-plans",
                     "/admin/campus-plans",
                 )
@@ -79,7 +91,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return response
         if config.release_stage == "core" and (
             path.startswith(("/assistant/", "/fortune/"))
-            or (path.startswith("/runs/") and path.endswith(("/analysis", "/feedback")))
+            or (path.startswith("/runs/") and path.endswith("/analysis"))
+            or (
+                path.startswith("/runs/")
+                and path.endswith("/feedback")
+                and not core_run_feedback_enabled(config)
+            )
         ):
             return JSONResponse(
                 {
@@ -146,29 +163,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(organization.router)
     app.include_router(pets.router)
     app.include_router(personal_plans.router)
+    from app import plan_generation_routes
+
+    plan_generation_routes.register(app)
 
     @app.get("/api/v1/capabilities")
-    def capabilities():
-        legacy = config.release_stage == "legacy"
-        return {
-            "release_stage": config.release_stage,
-            "run_modes": ["free", "custom", "campus"]
-            if config.release_stage != "free_run"
-            else ["free"],
-            "features": {
-                "plans": config.release_stage != "free_run",
-                "personal_plans": config.release_stage == "core",
-                "assistant": legacy,
-                "fortune": legacy,
-                "pet": config.pet_enabled,
-                "school_header": False,
-                "manual_review": False,
-                "monthly_history": True,
-                "background_recording": False,
-            },
-            "history_timezone": "Asia/Shanghai",
-            "history_date_basis": "started_at",
-        }
+    def capabilities_endpoint():
+        from app.capabilities import capabilities as compute
+
+        return compute(config)
 
     @app.get("/api/v1/health/live")
     def live() -> dict:

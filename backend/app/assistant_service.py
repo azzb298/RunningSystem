@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.calculation import SHANGHAI
 from app.models import AssistantAdvice, ModelUsage, User, utcnow
@@ -161,14 +161,31 @@ def render(advice, choice, status, source):
     }
 
 
+def reserved_today(db, user, business_date):
+    """One shared daily reservation count across legacy and E02 rows.
+
+    Legacy ``model_usage`` rows (zero-token rows are not paid calls) plus every
+    E02 job row for the business date, pending and unattempted ones included:
+    an enqueue-time job reservation is a real promise of a future paid call.
+    Imported locally: ``plan_generation`` imports this module's helpers.
+    """
+
+    from app.plan_generation import reserved_today as shared_reserved_today
+
+    owner = db.scalar(select(User).where(User.id == user.id)) or user
+    return shared_reserved_today(db, owner, business_date)
+
+
 def resolve(db, settings, advice):
     lock_owner(db, advice.user_id)
+    owner = db.scalar(select(User).where(User.id == advice.user_id))
     advice = db.scalar(
         select(AssistantAdvice)
         .where(AssistantAdvice.id == advice.id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
+    owner = owner or db.scalar(select(User).where(User.id == advice.user_id))
     if advice.state == "ready":
         return advice.result
     usage = db.scalar(select(ModelUsage).where(ModelUsage.advice_id == advice.id))
@@ -185,16 +202,9 @@ def resolve(db, settings, advice):
         db.flush()
         return advice.result
     day = now.astimezone(SHANGHAI).date()
-    used = db.execute(
-        select(
-            func.count(ModelUsage.id),
-            func.coalesce(func.sum(ModelUsage.reserved_tokens), 0),
-        ).where(
-            ModelUsage.user_id == advice.user_id,
-            ModelUsage.business_date == day,
-            ModelUsage.reserved_tokens > 0,
-        )
-    ).one()
+    # Shared budget: E02 jobs (including pending, unattempted ones) also hold
+    # real future paid calls, so legacy must see them under the same lock.
+    used = reserved_today(db, owner, day)
     reserve = len(json.dumps(advice.input_data, ensure_ascii=False).encode()) + 1024
     if (
         used[0] >= settings.llm_daily_calls
