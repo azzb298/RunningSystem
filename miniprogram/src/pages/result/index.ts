@@ -1,4 +1,4 @@
-import { features, BASE_FEATURES } from "../../services/features";
+import { features, BASE_FEATURES, runFeedback, planGeneration } from "../../services/features";
 import { recordStatus, reasonText } from "../../services/records";
 import {
   request,
@@ -19,9 +19,16 @@ type Analysis = {
     reasons: string[];
   } | null;
 };
+const FEELINGS: Record<string, string> = { easy: "轻松", moderate: "适中", hard: "较吃力" };
+/** Only a completed, server-valid, non-replay record drives feedback/AI; everything else fails closed. */
+function isEffective(r: ServerRun | null | undefined): boolean {
+  return !!r && r.state === "completed" && r.validity?.status === "valid" && r.snapshot?.recording_source !== "replay";
+}
 Page({
   data: {
     features: { ...BASE_FEATURES },
+    canFeedback: false,
+    canAdjust: false,
     personalLabel: "",
     personalReasons: "",
     validityLabel: "",
@@ -48,21 +55,33 @@ Page({
     routeNotice: "",
     splits: [] as Array<{ kilometre: number; pace: string; quality: string }>,
     feeling: "",
+    feelingSaving: false,
+    /** Last feeling successfully persisted for THIS record (never a stale pick). */
+    savedFeeling: "",
+    /** Record whose in-progress pick `feeling` belongs to. */
+    feelingFor: "",
     reasons: "",
     quality: "",
   },
-  onLoad(options) {
+  onLoad(options: { id?: string }) {
     this.setData({ id: options.id || "" });
     void this.load();
   },
   async load() {
     this.setData({ loading: true, error: "" });
     try {
-      this.setData({ features: await features() });
+      const f = await features();
+      this.setData({ features: f });
       const r = await request<ServerRun>("GET", "/runs/" + this.data.id),
-        s = r.statistics;
-      this.setData({
+        s = r.statistics,
+        valid = isEffective(r);
+      const saved = (r.extensions as { feedback?: { feeling?: string } } | undefined)?.feedback?.feeling;
+      const keepPick = this.data.feelingFor === r.id;      this.setData({
+        canFeedback: valid && runFeedback(f),
+        canAdjust: valid && planGeneration(f),
         run: r,
+        feeling: keepPick ? this.data.feeling : "",
+        savedFeeling: typeof saved === "string" && FEELINGS[saved] ? saved : "",
         personalLabel: typeof r.extensions?.personal_plan === "object" ? ({ completed: "已完成", not_completed: "未达标", excluded: "不参与结算", not_associated: "未关联" }[r.extensions.personal_plan.status] || "未完成") : "未关联",
         personalReasons: typeof r.extensions?.personal_plan === "object" ? reasonText(r.extensions.personal_plan.reasons || []) : "",
         validityLabel: recordStatus(r),
@@ -78,12 +97,12 @@ Page({
         reasons: r.decision?.reasons.join("、") || "无校园判定",
         quality: reasonText(s?.quality_flags || []) || "未标记质量异常",
       });
-      if (r.state === "completed") {
-        if (this.data.features.assistant && r.validity?.status === "valid") void this.analysisStatus();
-        void this.route();
-      }
+      if (r.state === "completed" || r.state === "invalid" || r.validity?.status === "invalid") void this.route();
+      // Legacy assistant only: restore its existing re-cap status automatically.
+      // The core feedback path never calls /analysis.
+      if (this.data.features.assistant && valid) void this.analysisStatus();
     } catch (e) {
-      this.setData({ error: message(e) });
+      this.setData({ error: message(e), canFeedback: false, canAdjust: false });
     } finally {
       this.setData({ loading: false });
     }
@@ -141,7 +160,9 @@ Page({
       this.setData({ routeNotice: message(e) });
     }
   },
+  /** Legacy assistant re-cap analysis only; never part of the core feedback path. */
   async analysisStatus() {
+    if (!this.data.features.assistant || !isEffective(this.data.run)) return;
     try {
       this.setData({
         analysis: await request<Analysis>(
@@ -154,6 +175,7 @@ Page({
     }
   },
   async analyze() {
+    if (!this.data.features.assistant || !isEffective(this.data.run)) return;
     try {
       this.setData({
         analysis: await request<Analysis>(
@@ -167,15 +189,36 @@ Page({
     }
   },
   async feeling(e: WechatMiniprogram.TouchEvent) {
+    if (!this.data.canFeedback || this.data.feelingSaving) return;
+    if (!isEffective(this.data.run)) { this.setData({ error: "该记录不能提交感受。" }); return; }
+    const value = e.currentTarget.dataset.value;
+    if (!FEELINGS[value]) return;
+    this.setData({ feelingSaving: true, error: "" });
     try {
-      const value = e.currentTarget.dataset.value;
-      await request("POST", `/runs/${this.data.id}/feedback`, {
-        feeling: value,
-      });
-      this.setData({ feeling: value, analysis: null });
-      await this.analyze();
-    } catch (e) {
-      toast(e);
+      await request("POST", `/runs/${this.data.id}/feedback`, { feeling: value });
+      this.setData({ feeling: value, savedFeeling: value, feelingFor: this.data.id });
+      // Legacy assistant module may keep its existing analysis action; core
+      // feedback never calls /analysis.
+      if (this.data.features.assistant) { this.setData({ analysis: null }); await this.analyze(); }
+    } catch (error) {
+      this.setData({ error: "感受未保存：" + message(error) + "（运动结果不受影响）" });
+    } finally {
+      this.setData({ feelingSaving: false });
     }
+  },
+  /** Requires a faithfully SAVED feeling for this record; adjustable flag guards flag off. */
+  adjustPlan() {
+    if (!this.data.canAdjust || !isEffective(this.data.run)) return;
+    if (this.data.feelingSaving) return;
+    if (this.data.feelingFor && this.data.feelingFor !== this.data.id) return;
+    const feeling = this.data.savedFeeling;
+    if (!FEELINGS[feeling] || feeling !== this.data.feeling) {
+      this.setData({ error: "请先保存本次感受，再据此调整计划。" });
+      return;
+    }
+    // Pass the OWNED run id explicitly so the plan page captures its current
+    // base versions and sends feedback_run_id; the verdict travels as text.
+    const run = encodeURIComponent(this.data.id);
+    wx.navigateTo({ url: `/pages/schedule/index?feedback_run_id=${run}&feeling=${encodeURIComponent(feeling)}` });
   },
 });

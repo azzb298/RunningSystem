@@ -22,12 +22,15 @@
     <view wx:for="{{splits}}" wx:key="kilometre" class="row detail-row"><text>第 {{item.kilometre}} 公里</text><text>{{item.pace}} · {{item.quality}}</text></view>
     <view wx:if="{{!splits.length}}" class="footnote">未满 1 公里，暂无完整公里分段</view>
   </view>
-  <view wx:if="{{features.assistant&&run.state=='completed'&&run.validity.status=='valid'}}" class="card">
+  <view wx:if="{{canFeedback}}" class="card">
     <view class="heading">现在感觉如何</view><view class="muted">可跳过，不影响查看完整结果。</view>
-    <view class="actions"><button class="{{feeling=='easy'?'selected':''}}" data-value="easy" bindtap="feeling">轻松</button><button class="{{feeling=='moderate'?'selected':''}}" data-value="moderate" bindtap="feeling">适中</button><button class="{{feeling=='hard'?'selected':''}}" data-value="hard" bindtap="feeling">较吃力</button></view>
+    <view class="actions"><button class="{{feeling=='easy'?'selected':''}}" data-value="easy" bindtap="feeling" disabled="{{feelingSaving}}">轻松</button><button class="{{feeling=='moderate'?'selected':''}}" data-value="moderate" bindtap="feeling" disabled="{{feelingSaving}}">适中</button><button class="{{feeling=='hard'?'selected':''}}" data-value="hard" bindtap="feeling" disabled="{{feelingSaving}}">较吃力</button></view>
     <view wx:if="{{feeling}}" class="footnote">已保存体感：{{feeling=='easy'?'轻松':feeling=='moderate'?'适中':'较吃力'}}</view>
+    <block wx:if="{{canAdjust&&feeling&&feeling===savedFeeling}}"><button bindtap="adjustPlan" disabled="{{feelingSaving}}">据此调整个人计划</button><view class="footnote">调整只生成建议，需在计划页接受后才生效；拒绝不改变计划。</view></block>
+    <view wx:if="{{canAdjust&&(!feeling||feeling!==savedFeeling)}}" class="footnote">提交并保存本次感受后，可据此调整个人计划。</view>
+    <view wx:if="{{!canAdjust}}" class="footnote">计划调整暂未开放。</view>
   </view>
-  <view wx:if="{{features.assistant&&run.state=='completed'&&run.validity.status=='valid'}}" class="card">
+  <view wx:if="{{features.assistant&&canFeedback}}" class="card">
     <view class="section-heading"><ui-icon name="spark" tone="green"/><view class="heading">跑后复盘</view></view>
     <block wx:if="{{analysis.result}}"><view class="subheading">{{analysis.result.recommendation.headline}}</view><view>{{analysis.result.recommendation.body}}</view><view wx:for="{{analysis.result.reasons}}" wx:key="*this" class="muted">{{item}}</view><view class="footnote">{{analysis.result.source}} · {{analysis.result.status}}</view></block>
     <view wx:else class="muted">{{analysis.state=='processing'||analysis.state=='pending'?'分析处理中，不影响已保存的运动结果。':'分析可按需生成，稍后可刷新查看。'}}</view>

@@ -1,6 +1,8 @@
 import { request } from "./api";
-export type Features = { plans: boolean; personal_plans?: boolean; assistant: boolean; fortune: boolean; pet: boolean; school_header: boolean };
-export const BASE_FEATURES: Features = { plans: false, assistant: false, fortune: false, pet: false, school_header: false };
+export type Features = { plans: boolean; personal_plans?: boolean; assistant: boolean; fortune: boolean; pet: boolean; school_header: boolean; plan_generation?: boolean; run_feedback?: boolean };
+export const BASE_FEATURES: Features = { plans: false, assistant: false, fortune: false, pet: false, school_header: false, plan_generation: false, run_feedback: false };
+export function planGeneration(f: Features): boolean { return f.plan_generation === true; }
+export function runFeedback(f: Features): boolean { return f.run_feedback === true || f.assistant === true; }
 export async function features(): Promise<Features> {
   // Fail closed/offline into the free-running UI; never restore future modules
   // from stale local state. Active run recovery is independent of this request.

@@ -1,16 +1,83 @@
 <view class="page">
   <view class="page-header"><view class="eyebrow">目标与日程</view><view class="title">个人计划</view></view>
-  <view class="muted">当前支持人工输入测试草稿，尚未接入 AI 生成。距离单位为米，时长单位为分钟。</view>
+  <view class="muted">人工草稿与 AI 建议都需你确认后才成为正式计划；累计延迟只展示服务端数值。</view>
   <view wx:if="{{error}}" class="error">{{error}}</view><view wx:if="{{notice}}" class="card">{{notice}}</view>
+
   <view wx:for="{{plans}}" wx:key="id" wx:for-item="plan" class="card">
     <view class="heading">{{plan.name}}</view><view class="muted">内容 v{{plan.content_version}} · 日程 v{{plan.schedule_version}} · 累计延迟 {{plan.delay_days}} 天</view>
     <view wx:for="{{plan.items}}" wx:key="id" class="schedule-item"><view>{{item.date}} · {{item.kind==='rest'?'休息':'训练'}} · {{item.kind==='rest'?'无需完成':(item.completed_run_id?'已完成':'未完成')}}</view><view wx:if="{{item.target}}" class="muted">{{item.target.distance_m||'—'}} 米 · {{item.target.duration_s||'—'}} 秒</view></view>
-    <view wx:for="{{plan.versions}}" wx:for-item="version" wx:key="id" class="schedule-item"><view>版本 {{version.version}} · {{version.confirmed_at?'已确认':'草稿'}}</view><view>{{version.goal}}</view><view wx:for="{{version.items}}" wx:for-item="entry" wx:key="index" class="muted">{{entry.date}} · {{entry.kind==='rest'?'休息':'训练'}} · {{entry.target.distance_m||'—'}} 米 · {{entry.target.duration_s||'—'}} 秒</view><button wx:if="{{!version.confirmed_at}}" data-plan="{{plan.id}}" data-version="{{version.id}}" bindtap="confirm" disabled="{{loading}}">确认此草稿</button></view>
+    <view wx:for="{{plan.versions}}" wx:for-item="version" wx:key="id" class="schedule-item"><view>版本 {{version.version}} · {{version.confirmed_at?'已确认':(version.source==='ai_generated'?'AI 草稿（在任务中确认）':'草稿')}}</view><view>{{version.goal}}</view><view wx:for="{{version.view}}" wx:for-item="group" wx:key="date" class="muted">{{group.date}} · {{group.count}} 项<text wx:for="{{group.items}}" wx:for-item="entry" wx:key="index"> · {{entry.kind==='rest'?'休息':(entry.target.distance_m||'—')+'米/'+(entry.target.duration_s||'—')+'秒'}}</text><text wx:if="{{group.hidden}}"> · 另有 {{group.hidden}} 项</text></view><button wx:if="{{!version.confirmed_at&&version.source!=='ai_generated'}}" data-plan="{{plan.id}}" data-version="{{version.id}}" bindtap="confirm" disabled="{{loading}}">确认此草稿</button></view>
     <button data-id="{{plan.id}}" bindtap="edit" disabled="{{loading}}">基于当前日程创建调整草稿</button>
   </view>
   <button wx:if="{{nextOffset!==null}}" bindtap="more" disabled="{{loading}}">加载更多计划</button>
-  <view class="card"><view class="heading">{{editing?'调整草稿':'新建草稿'}}</view><input value="{{name}}" data-field="name" bindinput="input" placeholder="计划名称" maxlength="100" disabled="{{loading}}"/><textarea value="{{goal}}" data-field="goal" bindinput="input" placeholder="长期目标" maxlength="500" disabled="{{loading}}"/>
+
+  <block wx:if="{{ai}}">
+    <view class="card">
+      <view class="heading">AI 建议任务</view>
+      <view class="muted">生成在服务端排队执行，可离开页面，稍后在此刷新；失败不影响已有计划、历史与运动记录。</view>
+      <view wx:if="{{!jobs.length}}" class="muted">暂无生成任务。</view>
+      <view wx:if="{{focusJob}}" class="footnote">已定位到你最近提交的任务，状态见下方列表。</view>
+      <button bindtap="refreshJobs" disabled="{{loading}}">刷新全部任务</button>
+      <view wx:for="{{cards}}" wx:for-item="job" wx:key="id" class="schedule-item">
+        <view class="row"><view class="subheading">{{job.kind}}</view><text class="pill">{{job.stateLabel}}</text></view>
+        <view class="footnote">{{job.base}}</view>
+        <view wx:if="{{job.reason}}" class="muted">{{job.reason}}</view>
+        <view wx:if="{{job.evidenceNotice}}" class="warning">{{job.evidenceNotice}}</view>
+        <block wx:if="{{job.stateLabel==='待你确认'}}">
+          <view wx:if="{{job.changes.length}}" class="section-title">变更（{{job.changes.length}} 处）</view>
+          <view wx:for="{{job.changes}}" wx:for-item="change" wx:key="index" class="muted">{{change.date}}：{{change.before}} → {{change.after}}</view>
+          <view class="section-title">完整建议日程（含未变更日期）</view>
+          <view wx:for="{{job.proposed}}" wx:for-item="entry" wx:key="index" class="muted">{{entry.date}}：{{entry.text}}{{entry.changed?'（已变更）':''}}</view>
+          <view wx:if="{{job.preserved.length}}">
+            <view class="section-title">已完成历史（保留，不重排）</view>
+            <view wx:for="{{job.preserved}}" wx:for-item="entry" wx:key="index" class="muted">{{entry.date}}：{{entry.text}} · 已完成</view>
+          </view>
+          <view wx:for="{{job.removed}}" wx:for-item="entry" wx:key="index" class="muted">{{entry.date}}：不再安排 {{entry.text}}</view>
+          <view wx:if="{{job.citations.length}}">
+            <view class="section-title">依据来源</view>
+            <view wx:for="{{job.citations}}" wx:for-item="cite" wx:key="chunkId" class="footnote">【{{cite.source}} · v{{cite.version}}】{{cite.text}}</view>
+            <view wx:for="{{job.citations}}" wx:for-item="cite" wx:key="chunkId" class="footnote"><text wx:if="{{cite.url}}" user-select>{{cite.url}}</text></view>
+          </view>
+          <view wx:if="{{job.actions}}" class="actions"><button class="primary" data-id="{{job.id}}" bindtap="accept" disabled="{{loading}}">接受建议</button><button data-id="{{job.id}}" bindtap="reject" disabled="{{loading}}">保留原计划</button></view>
+        </block>
+        <button wx:if="{{job.stateLabel!=='待你确认'&&job.stateLabel!=='排队中'&&job.stateLabel!=='生成中'}}" data-id="{{job.id}}" bindtap="refreshJobButton" disabled="{{loading}}">刷新状态</button>
+      </view>
+      <view wx:if="{{moreJobs!==null}}" class="footnote">还有更早的任务记录（含排队中的任务）。</view>
+      <button wx:if="{{moreJobs!==null}}" bindtap="nextJobs" disabled="{{loadingMoreJobs}}">{{loadingMoreJobs?'加载中…':'加载更早的任务'}}</button>
+    </view>
+  </block>
+  <view wx:elif="{{capabilitiesLoaded}}" class="card muted">AI 生成暂未开放；你仍可人工填写并确认草稿。</view>
+
+  <view class="card">
+    <view class="heading">{{editing?'调整草稿':'新建草稿'}}</view>
+    <input value="{{name}}" data-field="name" bindinput="input" placeholder="计划名称" maxlength="100" disabled="{{loading}}"/>
+    <textarea value="{{goal}}" data-field="goal" bindinput="input" placeholder="长期目标" maxlength="500" disabled="{{loading}}"/>
     <view wx:for="{{entries}}" wx:key="index" class="schedule-item"><picker mode="date" value="{{item.date}}" data-index="{{index}}" data-field="date" bindchange="entryInput" disabled="{{loading}}"><view>{{item.date}} · {{item.kind==='rest'?'休息':'训练'}}（点此选日期）</view></picker><view wx:if="{{item.kind==='train'}}" class="row"><input type="digit" value="{{item.distance}}" data-index="{{index}}" data-field="distance" bindinput="entryInput" placeholder="距离（米）" disabled="{{loading}}"/><input type="digit" value="{{item.minutes}}" data-index="{{index}}" data-field="minutes" bindinput="entryInput" placeholder="时长（分钟）" disabled="{{loading}}"/></view><button data-index="{{index}}" bindtap="remove" disabled="{{loading}}">移除此项</button></view>
     <view class="row"><button data-kind="train" bindtap="add" disabled="{{loading}}">添加训练</button><button data-kind="rest" bindtap="add" disabled="{{loading}}">添加休息</button></view><view class="muted">请按日期先后填写。保存草稿不会覆盖正式计划。</view><button class="primary" bindtap="save" disabled="{{loading}}">保存草稿</button><button bindtap="reset" disabled="{{loading}}">清空并新建</button>
+  </view>
+
+  <view wx:if="{{ai}}" class="card">
+    <view class="heading">生成约束（必填）</view>
+    <view class="muted">以下信息全部来自你的选择，系统不预设训练周期或强度。</view>
+    <view class="row"><picker mode="date" value="{{startDate}}" data-field="startDate" bindchange="pickDate" disabled="{{loading}}"><view>开始 {{startDate}}</view></picker><picker mode="date" start="{{startDate}}" value="{{endDate}}" data-field="endDate" bindchange="pickDate" disabled="{{loading}}"><view>结束 {{endDate||'请选择'}}</view></picker></view>
+    <view class="section-title">可用训练日期</view>
+    <view class="row"><picker mode="date" start="{{startDate}}" end="{{endDate}}" data-field="available" bindchange="addAvailable" disabled="{{loading}}"><view>点此添加可用日期</view></picker><button bindtap="fillInterval" disabled="{{loading}}">全部日期均可</button></view>
+    <view class="row"><input value="{{availableInput}}" data-field="availableInput" bindinput="input" placeholder="或输入 2026-12-10" disabled="{{loading}}"/><button bindtap="addTypedDate" disabled="{{loading}}">添加</button></view>
+    <view wx:for="{{availableDates}}" wx:key="*this" class="footnote row"><text>{{item}}</text><button data-field="availableDates" data-day="{{item}}" bindtap="removeDate" disabled="{{loading}}">移除</button></view>
+    <view wx:if="{{!availableDates.length}}" class="muted">尚未选择可用日期</view>
+    <view class="section-title">休息日（可选，不可与可用日重合）</view>
+    <view class="row"><picker mode="date" start="{{startDate}}" end="{{endDate}}" data-field="rest" bindchange="addRest" disabled="{{loading}}"><view>点此添加休息日</view></picker></view>
+    <view wx:for="{{restDates}}" wx:key="*this" class="footnote row"><text>{{item}}</text><button data-field="restDates" data-day="{{item}}" bindtap="removeDate" disabled="{{loading}}">移除</button></view>
+    <view class="row"><input type="digit" value="{{maxDistance}}" data-field="maxDistance" bindinput="input" placeholder="单次距离上限（米）" disabled="{{loading}}"/><input type="digit" value="{{maxMinutes}}" data-field="maxMinutes" bindinput="input" placeholder="单次时长上限（分钟）" disabled="{{loading}}"/></view>
+    <view class="row"><input type="number" value="{{maxConsecutive}}" data-field="maxConsecutive" bindinput="input" placeholder="最多连续训练天数" disabled="{{loading}}"/><switch checked="{{fullCoverage}}" data-field="fullCoverage" bindchange="toggle"/><text class="muted">区间内每天都安排</text></view>
+    <button class="primary" bindtap="generate" disabled="{{loading}}">生成新计划草稿</button>
+    <view wx:if="{{feedback}}" class="schedule-item"><view>依据最近一次跑步感受：{{feedback.label}}</view>
+      <view wx:if="{{!activePlans.length}}" class="muted">暂无可调整的正式计划。</view>
+      <picker wx:if="{{activePlans.length>1}}" mode="selector" range="{{activePlans}}" range-key="name" value="0" bindchange="selectPlan" disabled="{{loading}}"><view>按列表选择要调整的正式计划</view></picker>
+      <view wx:if="{{activePlans.length===1}}" class="muted">调整计划：{{activePlans[0].name}}</view>
+      <block wx:for="{{activePlans}}" wx:for-item="plan" wx:key="id"><view wx:if="{{activePlans.length>1}}" class="footnote row"><text>{{plan.name}}（内容 v{{plan.content_version}} · 日程 v{{plan.schedule_version}}）{{plan.id===selectedPlan?' · 已选择':''}}</text><button wx:if="{{plan.id!==selectedPlan}}" data-id="{{plan.id}}" bindtap="pickPlan" disabled="{{loading}}">选择</button></view></block>
+      <button bindtap="adjust" disabled="{{loading||!selectedPlan}}">用这次感受调整所选正式计划</button>
+      <view class="muted">调整只生成建议；接受或拒绝由你决定，拒绝不会改变计划。</view>
+    </view>
   </view>
 </view>
