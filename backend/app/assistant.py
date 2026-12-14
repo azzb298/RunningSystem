@@ -27,7 +27,7 @@ from app.models import (
     Venue,
     utcnow,
 )
-from app.record_policy import is_effective
+from app.record_policy import is_effective, is_eligible
 from app.runs import heat, lock_user, own_run
 from app.schemas import Schema
 
@@ -300,13 +300,15 @@ def analysis_context(db, user, run):
 
 
 @router.post("/runs/{run_id}/feedback")
-def feedback(run_id: UUID, payload: Feedback, db: DB, user: Student):
+def feedback(run_id: UUID, payload: Feedback, db: DB, user: Student, request: Request):
     lock_user(db, user)
     run = own_run(db, user, run_id)
     if run.state != "completed":
         raise ApiError(409, "RESULT_NOT_READY", "记录结束后再填写体感")
-    if not is_effective(run):
-        raise ApiError(409, "INVALID_RUN", "异常记录不参与反馈")
+    # The legacy M2 demo explicitly exercises feedback on synthetic replay.
+    legacy = request.app.state.settings.release_stage == "legacy"
+    if not (is_effective(run) if legacy else is_eligible(run)):
+        raise ApiError(409, "INVALID_RUN", "仅有效的正式运动记录可提交反馈")
     item = db.scalar(select(RunFeedback).where(RunFeedback.session_id == run.id))
     if item is None:
         item = RunFeedback(session_id=run.id, feeling=payload.feeling)

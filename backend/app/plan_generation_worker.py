@@ -144,9 +144,18 @@ def _prepare_context(db, settings, job, user, seams: Seams):
         f"{item['date']} 统计:" + json.dumps(item["statistics"], sort_keys=True)[:400]
         for item in history["runs"]
     ]
-    feedback_text = json.dumps(
-        {"source": feedback, "recent": history["feedback"]}, sort_keys=True
-    )[:1200]
+    # Preserve the selected run even when newer feedback fills the prompt.
+    # Drop whole entries, never slice serialized JSON or mutate the audit snapshot.
+    recent = list(history["feedback"])
+    while True:
+        feedback_text = json.dumps(
+            {"source": feedback, "recent": recent}, separators=(",", ":")
+        )
+        if len(feedback_text) <= 1200:
+            break
+        if not recent:
+            raise ValueError("Feedback source exceeds context budget")
+        recent.pop()
     context = build_context(
         goal=job.plan_goal,
         history=history_lines,

@@ -34,11 +34,15 @@ def is_effective(run):
     return run.state == "completed" and validity_for(run)["status"] == "valid"
 
 
+def is_eligible(run):
+    """Only official, effective sessions may contribute to core outcomes."""
+    return is_effective(run) and run.snapshot.get("recording_source") != "replay"
+
+
 def settlement_extensions(run):
     """Expose each independently judged result from the committed transaction."""
     return {
-        "eligible": is_effective(run)
-        and run.snapshot.get("recording_source") != "replay",
+        "eligible": is_eligible(run),
         "school_task": run.decision
         if run.mode == "campus"
         else {"status": "not_associated"},
