@@ -22,6 +22,7 @@ def capabilities(config) -> dict:
             "personal_plans": config.release_stage == "core",
             "assistant": legacy,
             "fortune": legacy,
+            "daily_fortune": config.release_stage == "core",
             "pet": config.pet_enabled,
             "plan_generation": generation,
             "run_feedback": generation,

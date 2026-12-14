@@ -67,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/me/plans",
                     "/me/personal-plans",
                     "/me/personal-plan-items",
+                    "/me/daily-fortune",
                     "/me/assistant-jobs",
                     "/me/plan-adjustments",
                     "/campus-plans",
@@ -163,6 +164,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(organization.router)
     app.include_router(pets.router)
     app.include_router(personal_plans.router)
+    from app import daily_fortune
+
+    app.include_router(daily_fortune.router)
     from app import plan_generation_routes
 
     plan_generation_routes.register(app)

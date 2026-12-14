@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     embedding_revision: str = ""
     embedding_dimensions: int | None = Field(default=None, ge=1, le=2000)
     embedding_timeout_seconds: float = Field(default=15, gt=0, le=30)
+    daily_fortune_weather_url: str = ""
+    daily_fortune_air_quality_url: str = ""
+    daily_fortune_timeout_seconds: float = Field(default=5, gt=0, le=15)
     database_url: str = ""
     token_signing_key: str = ""
     wechat_app_id: str = ""

@@ -15,6 +15,18 @@
 
 定位更新：2026-11-29。产品统一命名 SportRun，工程目录仍为 RunningSystem。毕业设计重点是在已有跑步小程序中嵌入基于生成式模型的智能助手，研究领域微调、个人计划生成、跑前调整、跑中播报和跑后总结。已有记录、学校与后台作为接入基础。
 
+## 每日签（core 阶段）
+
+`GET /api/v1/me/daily-fortune?venue_id=<可选 UUID>`，仅 core 阶段开放（其他阶段返回 409 `MODULE_NOT_ENABLED`），需要登录。只读，不修改任何计划、结算或旧抽签接口。
+
+- 响应字段固定：`business_date`（上海日期）、`as_of`（UTC ISO）、`weather`、`air_quality`、`goals`、`venue`、`advice`。
+- `weather` / `air_quality`：`{status: available|expired|unavailable, source, observed_at, expires_at, text}`；不可用时 `text` 为 `null`，任一来源异常只影响自身。
+- `goals`：`{status, as_of, items:[{name, target}]}`，仅本人当日正式未完成训练项。
+- `venue`：`{status: available|unselected|unavailable, as_of, name, opening_status, is_demo}`；未选场地为 `unselected`，不虚构默认场馆。
+- `advice`：`{status, as_of, text}`，基于场地与目标的中文事实建议，不调用大模型、不自动执行操作。
+
+服务端可选配置（仅服务端读取，不暴露给客户端）：`DAILY_FORTUNE_WEATHER_URL`、`DAILY_FORTUNE_AIR_QUALITY_URL`（必须为 HTTPS 网关地址，未配置不发起外部请求）与 `DAILY_FORTUNE_TIMEOUT_SECONDS`。网关约定返回 `text`、`source`、`observed_at`、`expires_at`（ISO 带时区）。仅透传 `venue_id`，不发送身份或密钥；不跟随重定向、不使用环境代理、限制响应大小，超时或异常一律降级为 `unavailable`。
+
 ## 功能组织与三种模式
 
 整体包括用户与资料、跑步功能、智能助手、管理与保障。跑步功能下保留三种模式：
