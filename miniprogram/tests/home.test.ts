@@ -9,6 +9,8 @@ vi.mock("../src/services/api", () => ({
   message: (e: Error) => e.message, toast: vi.fn(),
 }));
 vi.mock("../src/services/features", () => ({ features: vi.fn(), BASE_FEATURES: { plans: true, assistant: true, fortune: true, pet: false, school_header: false } }));
+// Focused S10 core daily-fortune regressions live in daily-fortune.test.ts; the
+// shared api/features/runtime mocks above are intentionally reused by that file.
 vi.mock("../src/services/runtime", () => ({
   beginRun: vi.fn(), current: vi.fn(), clearFinished: vi.fn(),
 }));

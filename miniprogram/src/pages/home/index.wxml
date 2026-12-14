@@ -5,7 +5,22 @@
     <view class="row"><text class="eyebrow">今天的运动</text><text class="pill">{{mock?'开发 mock':'前台记录'}}</text></view>
     <view class="title-row"><view class="title">轻松开跑</view><button wx:if="{{features.fortune}}" class="fortune-entry" bindtap="fortune" disabled="{{!logged||fortuneLoading}}" aria-label="{{fortune?'查看每日跑签':'抽取每日跑签'}}"><ui-icon name="spark" tone="green"/><text>{{fortuneLoading?'抽签中…':'每日跑签'}}</text></button></view>
     <view class="muted">按自己的节奏，跑好今天这一程。</view>
+    <view wx:if="{{features.daily_fortune}}" class="hero-weather">{{dailyFortune.weatherLine || '天气暂不可用'}}</view>
+    <view wx:if="{{features.daily_fortune}}" class="title-row daily-fortune-row"><button class="daily-fortune-entry" bindtap="dailyFortuneToggle" disabled="{{!logged}}" aria-label="{{dailyFortuneOpen?'收起今日跑签':'展开今日跑签'}}"><ui-icon name="spark" tone="green"/><text>今日跑签</text></button></view>
     <view class="campus-art" aria-hidden="true"><view class="hill"/><view class="tree tree-left"/><view class="building">▦</view><view class="tree tree-right"/></view>
+  </view>
+  <view wx:if="{{features.daily_fortune&&dailyFortuneOpen}}" class="card daily-fortune-panel" aria-label="今日跑签详情">
+    <view class="section-heading"><ui-icon name="spark" tone="green"/><view class="heading">今日跑签</view><text class="muted">{{dailyFortune.date}}</text></view>
+    <view wx:if="{{dailyFortuneLoading}}" class="muted">正在获取今日跑签…</view>
+    <view wx:elif="{{dailyFortuneError}}" class="daily-fortune-error"><view class="muted">{{dailyFortuneError}}</view><button class="text-action" bindtap="dailyFortuneRetry">重试</button></view>
+    <block wx:else>
+      <view class="fortune-block {{dailyFortune.weatherState!='ok'?'fortune-stale':''}}"><view class="fortune-label">天气</view><view class="fortune-text">{{dailyFortune.weatherLine}}</view><view wx:if="{{dailyFortune.weatherSource||dailyFortune.weatherTime}}" class="fortune-meta">{{dailyFortune.weatherSource}}{{dailyFortune.weatherSource&&dailyFortune.weatherTime?' · ':''}}{{dailyFortune.weatherTime}}</view></view>
+      <view class="fortune-block {{dailyFortune.airState!='ok'?'fortune-stale':''}}"><view class="fortune-label">空气质量</view><view class="fortune-text">{{dailyFortune.airLine}}</view><view wx:if="{{dailyFortune.airSource||dailyFortune.airTime}}" class="fortune-meta">{{dailyFortune.airSource}}{{dailyFortune.airSource&&dailyFortune.airTime?' · ':''}}{{dailyFortune.airTime}}</view></view>
+      <view class="fortune-block {{dailyFortune.venueState!='ok'?'fortune-stale':''}}"><view class="fortune-label">场地</view><view class="fortune-text">{{dailyFortune.venueLine}}</view><view wx:if="{{dailyFortune.venueTime}}" class="fortune-meta">{{dailyFortune.venueSource}} · {{dailyFortune.venueTime}}</view></view>
+      <view class="fortune-block {{dailyFortune.goalState!='ok'?'fortune-stale':''}}"><view class="fortune-label">今日目标</view><block wx:if="{{dailyFortune.goalLines.length}}"><view wx:for="{{dailyFortune.goalLines}}" wx:key="*this" class="fortune-text">{{item}}</view><view wx:if="{{dailyFortune.goalTime}}" class="fortune-meta">{{dailyFortune.goalSource}} · {{dailyFortune.goalTime}}</view></block><view wx:else class="fortune-text">今天还没有安排目标，自由跑就好。</view></view>
+      <view class="fortune-block {{dailyFortune.adviceState!='ok'?'fortune-stale':''}}"><view class="fortune-label">跑签建议</view><view class="fortune-text">{{dailyFortune.adviceLine}}</view><view wx:if="{{dailyFortune.adviceTime}}" class="fortune-meta">{{dailyFortune.adviceSource}} · {{dailyFortune.adviceTime}}</view></view>
+    </block>
+    <view class="daily-fortune-actions"><button class="text-action" bindtap="dailyFortuneRefresh" disabled="{{dailyFortuneLoading}}">刷新</button><button class="text-action" bindtap="dailyFortuneClose">收起</button></view>
   </view>
   <view wx:if="{{error}}" class="error">{{error}}<button bindtap="load">重新加载</button></view>
   <button wx:if="{{!logged}}" class="primary" bindtap="signIn">登录并选择学校</button>

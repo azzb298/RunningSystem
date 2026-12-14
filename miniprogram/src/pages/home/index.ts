@@ -1,5 +1,10 @@
 import { features, BASE_FEATURES } from "../../services/features";
 import {
+  buildDailyFortuneView,
+  emptyDailyFortuneView,
+  DailyFeed,
+} from "../../services/daily-fortune";
+import {
   request,
   login,
   session,
@@ -9,6 +14,25 @@ import {
 } from "../../services/api";
 import { beginRun, current, clearFinished } from "../../services/runtime";
 import { Target, LapConfig, ServerRun } from "../../services/types";
+type DailyFortuneData = {
+  business_date: string;
+  as_of: string;
+  weather: DailyFeed;
+  air_quality: DailyFeed;
+  venue: {
+    status: string;
+    as_of: string | null;
+    name: string | null;
+    opening_status: string;
+    is_demo: boolean;
+  };
+  goals: {
+    status: string;
+    as_of: string | null;
+    items: Array<{ name: string; target?: { distance_m?: number; duration_s?: number; min_pace_s_per_km?: number; max_pace_s_per_km?: number } }>;
+  };
+  advice: { status: string; as_of: string | null; text: string | null };
+};
 type Venue = {
   id: string;
   name: string;
@@ -48,6 +72,9 @@ type Advice = {
   reasons: string[];
 };
 let heatGeneration = 0;
+// Daily fortune is an independent, collapsible panel: requests are fire-and-forget
+// and every response is validated against the generation that produced it.
+let fortuneGeneration = 0;
 Page({
   data: {
     features: { ...BASE_FEATURES },
@@ -80,6 +107,16 @@ Page({
     selfIndex: 0,
     selfOptions: ["状态正常", "有些疲劳", "身体不适"],
     summary: "自由记录，校园成绩不计入",
+    dailyFortuneOpen: false,
+    dailyFortuneLoading: false,
+    dailyFortuneError: "",
+    dailyFortune: emptyDailyFortuneView(),
+  },
+  onHide() {
+    this.cancelDailyFortune();
+  },
+  onUnload() {
+    this.cancelDailyFortune();
   },
   onShow() {
     try {
@@ -100,7 +137,16 @@ Page({
     }
   },
   async load() {
-    this.setData({ loading: true, error: "", advice: null });
+    // Invalidate any in-flight fortune request: a reload means the old answer is stale.
+    fortuneGeneration++;
+    this.setData({
+      loading: true,
+      error: "",
+      advice: null,
+      dailyFortune: emptyDailyFortuneView(),
+      dailyFortuneError: "",
+      dailyFortuneLoading: false,
+    });
     try {
       const enabled = await features();
       this.setData({ features: enabled, petRefreshKey: this.data.petRefreshKey + 1, modes: enabled.plans ? ["自由跑", "个人计划", "校园跑"] : ["自由跑"] });
@@ -142,6 +188,9 @@ Page({
           mode,
           modeIndex: ["free", "custom", "campus"].indexOf(mode),
         });
+        // Deliberately not awaited: fortune runs exactly once per load, after
+        // capabilities and the saved venue are known, and never blocks plans.
+        void this.loadDailyFortune();
         await this.loadPlans();
         if (enabled.fortune) {
         const f = await request<{ result: Advice | null }>(
@@ -278,6 +327,7 @@ Page({
   async venueChange(e: WechatMiniprogram.PickerChange) {
     this.setData({ venueIndex: Number(e.detail.value), advice: null });
     this.save();
+    void this.loadDailyFortune();
     await this.refreshHeat();
   },
   planChange(e: WechatMiniprogram.PickerChange) {
@@ -357,6 +407,66 @@ Page({
     if (this.data.mode === "free" && a.recommendation.target) {
       wx.setStorageSync("suggested_target:v2", a.recommendation.target);
       wx.navigateTo({ url: "/pages/plans/index?adopt=1" });
+    }
+  },
+  cancelDailyFortune() {
+    fortuneGeneration += 1;
+    this.setData({
+      dailyFortuneError: "",
+      dailyFortuneLoading: false,
+      dailyFortune: emptyDailyFortuneView(),
+    });
+  },
+  dailyFortuneToggle() {
+    const open = !this.data.dailyFortuneOpen;
+    this.setData({ dailyFortuneOpen: open });
+    if (!open) return;
+    // Reopening always re-validates: an old payload is cleared, never shown as fresh.
+    void this.loadDailyFortune();
+  },
+  dailyFortuneClose() {
+    this.setData({ dailyFortuneOpen: false });
+  },
+  dailyFortuneRefresh() {
+    void this.loadDailyFortune();
+  },
+  dailyFortuneRetry() {
+    void this.loadDailyFortune();
+  },
+  // Deliberately not awaited by load(): a hanging network must never block home.
+  async loadDailyFortune() {
+    const generation = ++fortuneGeneration;
+    this.setData({
+      dailyFortune: emptyDailyFortuneView(),
+      dailyFortuneError: "",
+      dailyFortuneLoading: false,
+    });
+    if (!this.data.features.daily_fortune) return;
+    if (!session()) return;
+    const subjectId = session()?.subject_id || "";
+    this.setData({ dailyFortuneLoading: true });
+    try {
+      const v = this.data.venues[this.data.venueIndex - 1];
+      const r = await request<DailyFortuneData>(
+        "GET",
+        "/me/daily-fortune" + (v?.id ? "?venue_id=" + encodeURIComponent(v.id) : ""),
+      );
+      if (generation !== fortuneGeneration) return;
+      // Account changed while awaiting: this answer belongs to another subject.
+      if ((session()?.subject_id || "") !== subjectId) return;
+      this.setData({
+        dailyFortune: buildDailyFortuneView(r, Date.now()),
+        dailyFortuneError: "",
+      });
+    } catch (e) {
+      if (generation !== fortuneGeneration) return;
+      this.setData({
+        dailyFortune: emptyDailyFortuneView(),
+        dailyFortuneError: message(e) || "今日跑签暂不可用，请稍后重试。",
+      });
+    } finally {
+      if (generation === fortuneGeneration)
+        this.setData({ dailyFortuneLoading: false });
     }
   },
   async fortune() {

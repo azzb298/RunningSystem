@@ -1,6 +1,19 @@
 .title-row { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; margin: 12rpx 0; }
 .page-header .title-row .title { margin: 0; flex: 1; min-width: 0; }
 .fortune-entry { margin: 0; min-height: 80rpx; padding: 16rpx 20rpx; border-radius: 44rpx; background: var(--surface); color: var(--green); font-size: 24rpx; font-weight: 600; flex-shrink: 0; gap: 8rpx; }
+.hero-weather { margin-top: 8rpx; font-size: 24rpx; color: var(--secondary); overflow-wrap: anywhere; }
+.daily-fortune-row { margin: 10rpx 0 4rpx; }
+.daily-fortune-entry { margin: 0; min-height: 72rpx; padding: 12rpx 22rpx; border-radius: 40rpx; border: 1rpx solid var(--line); background: transparent; color: var(--green); font-size: 24rpx; font-weight: 600; gap: 8rpx; }
+.daily-fortune-panel { margin: 0 0 24rpx; }
+.daily-fortune-panel .heading { font-size: 30rpx; margin: 0; }
+.fortune-block { padding: 16rpx 0; border-top: 1rpx solid var(--line); }
+.fortune-block:first-of-type { border-top: none; }
+.fortune-stale .fortune-text { color: var(--secondary); }
+.fortune-label { font-size: 22rpx; color: var(--secondary); margin-bottom: 6rpx; }
+.fortune-text { font-size: 26rpx; line-height: 1.6; overflow-wrap: anywhere; }
+.fortune-meta { font-size: 22rpx; color: var(--secondary); margin-top: 8rpx; overflow-wrap: anywhere; }
+.daily-fortune-error { padding: 16rpx 0; }
+.daily-fortune-actions { display: flex; justify-content: flex-end; gap: 24rpx; padding-top: 12rpx; }
 .section-label { display: flex; justify-content: space-between; align-items: center; gap: 20rpx; margin: 40rpx 4rpx 20rpx; min-height: 48rpx; }
 .section-label .heading { font-size: 34rpx; margin: 0; }
 .text-action { margin: 0; padding: 10rpx 0; min-height: 64rpx; background: transparent; color: var(--green); font-size: 24rpx; }
