@@ -382,6 +382,105 @@ it("kilometre and goal reminders dedupe and speech number composition is offline
   expect(numberClips(105)).toEqual(["n1", "hundred", "n0", "n5"]);
   expect(numberClips(59)).toEqual(["n5", "n10", "n9"]);
 });
+it("requires every configured goal: partial targets never fire in either order", () => {
+  const both = { distance_m: 1000, duration_s: 600 };
+  const r1 = new Reminders(both);
+  expect(r1.tick({ ...stats, distance_m: 1000, moving_s: 300 }, 0)).toHaveLength(
+    0,
+  );
+  expect(r1.tick({ ...stats, distance_m: 1000, moving_s: 600 }, 1000)[0].id).toBe(
+    "goal",
+  );
+  const r2 = new Reminders(both);
+  expect(r2.tick({ ...stats, distance_m: 300, moving_s: 600 }, 0)).toHaveLength(
+    0,
+  );
+  expect(r2.tick({ ...stats, distance_m: 1000, moving_s: 600 }, 1000)[0].id).toBe(
+    "goal",
+  );
+  const r3 = new Reminders(both);
+  expect(r3.tick({ ...stats, distance_m: 900, moving_s: 540 }, 0)[0].id).toBe(
+    "near",
+  );
+  expect(r3.tick({ ...stats, distance_m: 1000, moving_s: 700 }, 1000)[0].id).toBe(
+    "goal",
+  );
+  expect(r3.tick({ ...stats, distance_m: 1000, moving_s: 700 }, 2000)).toHaveLength(
+    0,
+  );
+});
+it("uses whole-run average pace for goal bounds, not recent pace", () => {
+  const base = { distance_m: 1000, duration_s: 600 };
+  // 1000 m in 600 s = 600 s/km average pace.
+  const ok = new Reminders({
+    ...base,
+    min_pace_s_per_km: 300,
+    max_pace_s_per_km: 600,
+  });
+  expect(
+    ok.tick(
+      { ...stats, distance_m: 1000, moving_s: 600, pace_s_per_km: 250 },
+      0,
+    )[0].id,
+  ).toBe("goal");
+  const tooSlow = new Reminders({
+    ...base,
+    min_pace_s_per_km: 300,
+    max_pace_s_per_km: 600,
+  });
+  expect(
+    tooSlow.tick(
+      { ...stats, distance_m: 1000, moving_s: 900, pace_s_per_km: 350 },
+      0,
+    ),
+  ).toHaveLength(0);
+  const tooFast = new Reminders({
+    ...base,
+    min_pace_s_per_km: 300,
+    max_pace_s_per_km: 600,
+  });
+  expect(
+    tooFast.tick(
+      { ...stats, distance_m: 3000, moving_s: 600, pace_s_per_km: 550 },
+      0,
+    ),
+  ).toHaveLength(0);
+});
+it("ignores goal and near when metrics are missing or not computable", () => {
+  const r = new Reminders({
+    distance_m: 1000,
+    duration_s: 600,
+    min_pace_s_per_km: 300,
+  });
+  expect(r.tick({ ...stats, distance_m: 0, moving_s: 600 }, 0)).toHaveLength(0);
+  expect(
+    r.tick({ ...stats, distance_m: NaN, moving_s: NaN }, 1000),
+  ).toHaveLength(0);
+  const noGoal = new Reminders({});
+  expect(noGoal.tick({ ...stats, distance_m: 5000, moving_s: 5000 }, 0)).toHaveLength(
+    0,
+  );
+});
+it("pauses and bad GPS suppress goal reminders", () => {
+  const r = new Reminders({ distance_m: 1000 });
+  expect(
+    r.tick({ ...stats, distance_m: 1000 }, 0, true),
+  ).toHaveLength(0);
+  expect(
+    r.tick({ ...stats, distance_m: 1000, qualityOk: false }, 1000)[0].clips,
+  ).toEqual(["gps"]);
+  expect(r.tick({ ...stats, distance_m: 1000 }, 2000)[0].id).toBe("goal");
+});
+it("disabled voice queue keeps reminders silent", async () => {
+  const play = vi.fn(() => Promise.resolve());
+  const q = new VoiceQueue({ play, stop: () => {} });
+  q.enabled = false;
+  q.enqueue([
+    { id: "goal", priority: 3, expires: Date.now() + 15000, clips: ["goal"], text: "x" },
+  ]);
+  await Promise.resolve();
+  expect(play).not.toHaveBeenCalled();
+});
 it("voice queue drops duplicate and expired reminders, stops without backlog", async () => {
   let now = 100,
     release: () => void = () => {};

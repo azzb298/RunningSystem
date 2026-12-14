@@ -41,6 +41,32 @@ export class Reminders {
     private target: Target,
     private paceEnabled = true,
   ) {}
+  private goalReached(s: Stats, factor: number): boolean {
+    const dist = this.target.distance_m,
+      dur = this.target.duration_s;
+    const needDist = typeof dist === "number" && dist > 0,
+      needDur = typeof dur === "number" && dur > 0;
+    if (!needDist && !needDur) return false;
+    if (!Number.isFinite(s.distance_m) || !Number.isFinite(s.moving_s))
+      return false;
+    if (s.distance_m < 0 || s.moving_s < 0) return false;
+    if (needDist && s.distance_m < dist * factor) return false;
+    if (needDur && s.moving_s < dur * factor) return false;
+    return this.paceInRange(s);
+  }
+  private paceInRange(s: Stats): boolean {
+    const min = this.target.min_pace_s_per_km,
+      max = this.target.max_pace_s_per_km;
+    const hasMin = typeof min === "number" && Number.isFinite(min),
+      hasMax = typeof max === "number" && Number.isFinite(max);
+    if (!hasMin && !hasMax) return true;
+    if (!(s.distance_m > 0) || !Number.isFinite(s.moving_s)) return false;
+    const avg = (s.moving_s * 1000) / s.distance_m;
+    if (!Number.isFinite(avg)) return false;
+    if (hasMin && avg < min) return false;
+    if (hasMax && avg > max) return false;
+    return true;
+  }
   tick(s: Stats, now: number, paused = false): Reminder[] {
     const out: Reminder[] = [],
       push = (id: string, priority: number, clips: string[], text: string) =>
@@ -83,15 +109,8 @@ export class Reminders {
         );
       }
     }
-    const reached = !!(
-      (this.target.distance_m && s.distance_m >= this.target.distance_m) ||
-      (this.target.duration_s && s.moving_s >= this.target.duration_s)
-    );
-    const near = !!(
-      (this.target.distance_m &&
-        s.distance_m >= this.target.distance_m * 0.9) ||
-      (this.target.duration_s && s.moving_s >= this.target.duration_s * 0.9)
-    );
+    const reached = this.goalReached(s, 1);
+    const near = this.goalReached(s, 0.9);
     if (reached && !this.goal) {
       this.goal = true;
       this.near = true;
